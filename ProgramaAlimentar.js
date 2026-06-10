@@ -1,43 +1,260 @@
-import conversãoAlimentarAcumulada from './Funções/ConversãoAlimentarAcumulada.js';
-import conversãoAlimentarProjetada from './Funções/ConversãoAlimentarProjetada.js';
-import custoProjetadoDaRação from './Funções/CustoProjetadoDaRação.js';
-import ganhoDeBiomassaAcumulado from './Funções/GanhoDeBiomassaAcumulada.js';
-import ganhoDeBiomassaProjetado from './Funções/GanhoDeBiomassaProjetado.js';
-import ganhoDePesoAcumulado from './Funções/GanhoDePesoAcumulado.js';
-import ganhoDePesoProjetado from './Funções/GanhoDePesoProjetado.js';
-import projeçãoConsumoAcumulado from './Funções/ProjeçãoConsumoAcumulado.js';
-import projeçãoConsumoSemanal from './Funções/ProjeçãoConsumoSemanal.js';
-import raçãoDiariaPorTrato from './Funções/RaçãoDiariaPorTrato.js';
-import raçãoDiariaQtdPeixes from './Funções/RaçãoDiariaQtdPeixes.js';
-import { criarPeríodos } from './Funções/GeradorDePeríodo.js';
+(() => {
+    'use strict';
 
+    // ==========================================================
+    // 1. FÓRMULAS PURAS
+    // Responsabilidade única: manter as regras matemáticas do sistema.
+    // As fórmulas abaixo preservam a lógica original do projeto.
+    // ==========================================================
 
-// FUNÇÃO PRINCIPAL DE CÁLCULO
+    const FormulasAlimentares = Object.freeze({
+        conversaoAlimentarAcumulada: (totalAnterior = 0) => (conversaoAlimentarProjetada) =>
+            totalAnterior + conversaoAlimentarProjetada,
 
-const períodos = (períodosIncompletos, qtdPeixes) => {
-    return períodosIncompletos.reduce((acumuladorGeral, periodoAtual) => {
+        conversaoAlimentarProjetada: (qtdPeixes) => (projecaoConsumoSemanal) => (pesoMinimo, pesoMaximo) => {
+            const ganhoPesoIndividual = pesoMaximo - pesoMinimo;
+            const ganhoBiomassaTotalGramas = ganhoPesoIndividual * qtdPeixes;
 
-        console.log(`Iniciando período '${periodoAtual.nomePeríodo}'. Última conversão total:`, acumuladorGeral.ultimaConversaoTotal);
+            if (ganhoBiomassaTotalGramas <= 0) {
+                return 0;
+            }
 
-        const resultadoReduceDasFases = periodoAtual.fases.reduce((acumuladorFase, faseAtual) => {
-            // Cálculos projetados 
-            const racaoQtd = raçãoDiariaQtdPeixes(faseAtual.peso.de, faseAtual.peso.ate)(qtdPeixes)(faseAtual.tratos.tratoDiário);
-            const consumoSemanal = projeçãoConsumoSemanal(racaoQtd)(faseAtual.diasDaFase);
-            const conversaoProjetada = conversãoAlimentarProjetada(qtdPeixes)(consumoSemanal)(faseAtual.peso.de, faseAtual.peso.ate);
-            const ganhoPeso = ganhoDePesoProjetado(faseAtual.peso.de, faseAtual.peso.ate);
-            const biomassaProjetada = ganhoDeBiomassaProjetado(qtdPeixes)(ganhoPeso);
+            const ganhoBiomassaTotalKg = ganhoBiomassaTotalGramas / 1000;
+            return projecaoConsumoSemanal / ganhoBiomassaTotalKg;
+        },
 
-            // Cálculos acumulados
-            const consumoAcumulado = projeçãoConsumoAcumulado(acumuladorFase.ultimoConsumoAcumulado)(consumoSemanal);
-            const ganhoPesoAcumulado = ganhoDePesoAcumulado(acumuladorFase.ultimoGanhoPesoAcumulado, ganhoPeso);
-            const conversaoAcumulada = conversãoAlimentarAcumulada(acumuladorFase.ultimaConversaoAcumulada)(conversaoProjetada);
-            const biomassaAcumulada = ganhoDeBiomassaAcumulado(acumuladorFase.ultimaBiomassaAcumulada, biomassaProjetada);
+        custoProjetadoDaRacao: (precoDaRacao) => (projecaoConsumoSemanal) =>
+            precoDaRacao * projecaoConsumoSemanal,
 
-            // Objeto da fase 
-            const novaFaseCompleta = {
+        ganhoDeBiomassaAcumulado: (totalAnterior = 0, ganhoDeBiomassaProjetado) =>
+            totalAnterior + ganhoDeBiomassaProjetado,
+
+        ganhoDeBiomassaProjetado: (qtdPeixes) => (ganhoDePesoProjetado) =>
+            (ganhoDePesoProjetado * qtdPeixes) / 1000,
+
+        ganhoDePesoAcumulado: (totalAnterior = 0, ganhoDePesoProjetado) =>
+            totalAnterior + ganhoDePesoProjetado,
+
+        ganhoDePesoProjetado: (pesoMinimo, pesoMaximo) =>
+            pesoMaximo - pesoMinimo,
+
+        projecaoConsumoAcumulado: (consumoFaseAnterior = 0) => (consumoFaseAtual) =>
+            consumoFaseAnterior + consumoFaseAtual,
+
+        projecaoConsumoSemanal: (racaoDiariaQtdPeixes) => (diasDaFase = 7) =>
+            (racaoDiariaQtdPeixes * diasDaFase) / 1000,
+
+        racaoDiariaPorTrato: (racaoDiariaQtdPeixes) => (tratosDiarios) =>
+            racaoDiariaQtdPeixes / tratosDiarios,
+
+        racaoDiariaQtdPeixes: (pesoMinimo, pesoMaximo) => (qtdPeixes) => (tratoDiario) => {
+            const pesoMedio = (pesoMinimo + pesoMaximo) / 2;
+            return (pesoMedio * qtdPeixes * tratoDiario) / 100;
+        }
+    });
+
+    // ==========================================================
+    // 2. FÁBRICA DE PERÍODOS E FASES
+    // Responsabilidade única: criar a estrutura de dados inicial.
+    // ==========================================================
+
+    class PeriodoFactory {
+        criarFase(faseDeCultivo, indice, dadosDaFase) {
+            return {
+                produtoRacao: {
+                    descrição: dadosDaFase.descricaoRacao ?? null,
+                    granulometria: dadosDaFase.granulometria ?? null
+                },
+
+                faseDeCultivo,
+
+                preçoProjetadoDaRaçãoKg: dadosDaFase.precoRacao ?? null,
+
+                peso: {
+                    de: dadosDaFase.peso?.de ?? null,
+                    ate: dadosDaFase.peso?.ate ?? null
+                },
+
+                diasDaFase: dadosDaFase.dias ?? null,
+
+                semanaDeCriacao: indice + 1,
+
+                tratos: {
+                    tratoDiário: dadosDaFase.tratoDiario ?? null,
+                    QtdTratosPorDia: dadosDaFase.tratosPorDia ?? null
+                },
+
+                raçãoDiariaPorTrato: null,
+                raçãoDiariaQtdPeixes: null,
+
+                consumoDeRação: {
+                    semanalProjetado: null,
+                    semanalProjetadoAcumulado: null
+                },
+
+                conversaoAlimentar: {
+                    projetada: null,
+                    acumuladaProjetada: null
+                },
+
+                custo: {
+                    custoProjetadoDaRação: null,
+                    preçoDoPeríodo: null,
+                    percentualDoPrograma: null
+                },
+
+                ganhoDePesoMédioDoPeixe: {
+                    projetadoSemanaGramas: null,
+                    acumuladoSemanaGramas: null
+                },
+
+                ganhoBiomassa: {
+                    projetadaSemanaKg: null,
+                    acumuladaSemanaKg: null
+                }
+            };
+        }
+
+        criarFases(nomePeriodo, qtdFases, faseInicial = 0, arraysDeDados) {
+            return Array.from({ length: qtdFases }, (_, i) => {
+                const dadosDaFaseAtual = {
+                    descricaoRacao: arraysDeDados.descriçõesRacao[i],
+                    granulometria: arraysDeDados.granulometrias[i],
+                    precoRacao: arraysDeDados.precosRacao[i],
+                    peso: arraysDeDados.pesos[i],
+                    dias: arraysDeDados.diasPorFase[i],
+                    tratoDiario: arraysDeDados.tratosDiarios[i],
+                    tratosPorDia: arraysDeDados.tratosPorDia[i]
+                };
+
+                return this.criarFase(nomePeriodo, i + faseInicial, dadosDaFaseAtual);
+            });
+        }
+
+        criarPeriodo(nomePeriodo, qtdFases, faseInicial = 0, arraysDeDados) {
+            return {
+                nomePeríodo: nomePeriodo,
+                fases: this.criarFases(nomePeriodo, qtdFases, faseInicial, arraysDeDados)
+            };
+        }
+
+        criarPeriodos(listaDePeriodos) {
+            return listaDePeriodos.reduce((acc, [nome, qtd, arraysDeDados]) => {
+                const faseInicial = acc.totalFases;
+                const novoPeriodo = this.criarPeriodo(nome, qtd, faseInicial, arraysDeDados);
+
+                return {
+                    períodos: [...acc.períodos, novoPeriodo],
+                    totalFases: faseInicial + qtd
+                };
+            }, { períodos: [], totalFases: 0 }).períodos;
+        }
+    }
+
+    // ==========================================================
+    // 3. SERVIÇO DE CÁLCULO
+    // Responsabilidade única: aplicar as fórmulas e montar o relatório.
+    // ==========================================================
+
+    class ProgramaAlimentarCalculator {
+        constructor(formulas, periodoFactory) {
+            this.formulas = formulas;
+            this.periodoFactory = periodoFactory;
+        }
+
+        calcular(listaPeriodos, qtdPeixes) {
+            const estruturaInicial = this.periodoFactory.criarPeriodos(listaPeriodos);
+            const periodosCalculados = this.calcularPeriodos(estruturaInicial, qtdPeixes);
+            const periodosComPreco = this.adicionarCustoTotalDoPeriodo(periodosCalculados);
+            return this.adicionarPercentuais(periodosComPreco);
+        }
+
+        calcularPeriodos(periodosIncompletos, qtdPeixes) {
+            return periodosIncompletos.reduce((acumuladorGeral, periodoAtual) => {
+                const resultadoFases = periodoAtual.fases.reduce((acumuladorFase, faseAtual) => {
+                    const novaFaseCompleta = this.calcularFase(faseAtual, qtdPeixes, acumuladorFase);
+
+                    return {
+                        fasesCompletas: [...acumuladorFase.fasesCompletas, novaFaseCompleta],
+                        ultimoConsumoAcumulado: novaFaseCompleta.consumoDeRação.semanalProjetadoAcumulado,
+                        ultimaConversaoAcumulada: novaFaseCompleta.conversaoAlimentar.acumuladaProjetada,
+                        ultimoGanhoPesoAcumulado: novaFaseCompleta.ganhoDePesoMédioDoPeixe.acumuladoSemanaGramas,
+                        ultimaBiomassaAcumulada: novaFaseCompleta.ganhoBiomassa.acumuladaSemanaKg
+                    };
+                }, {
+                    fasesCompletas: [],
+                    ultimoConsumoAcumulado: acumuladorGeral.ultimoConsumoTotal,
+                    ultimaConversaoAcumulada: acumuladorGeral.ultimaConversaoTotal,
+                    ultimoGanhoPesoAcumulado: acumuladorGeral.ultimoGanhoPesoTotal,
+                    ultimaBiomassaAcumulada: acumuladorGeral.ultimaBiomassaTotal
+                });
+
+                const novoPeriodoCompleto = {
+                    ...periodoAtual,
+                    fases: resultadoFases.fasesCompletas
+                };
+
+                return {
+                    períodosCompletos: [...acumuladorGeral.períodosCompletos, novoPeriodoCompleto],
+                    ultimoConsumoTotal: resultadoFases.ultimoConsumoAcumulado,
+                    ultimaConversaoTotal: resultadoFases.ultimaConversaoAcumulada,
+                    ultimoGanhoPesoTotal: resultadoFases.ultimoGanhoPesoAcumulado,
+                    ultimaBiomassaTotal: resultadoFases.ultimaBiomassaAcumulada
+                };
+            }, {
+                períodosCompletos: [],
+                ultimoConsumoTotal: 0,
+                ultimaConversaoTotal: 0,
+                ultimoGanhoPesoTotal: 0,
+                ultimaBiomassaTotal: 0
+            }).períodosCompletos;
+        }
+
+        calcularFase(faseAtual, qtdPeixes, acumuladorFase) {
+            const racaoQtd = this.formulas.racaoDiariaQtdPeixes(
+                faseAtual.peso.de,
+                faseAtual.peso.ate
+            )(qtdPeixes)(faseAtual.tratos.tratoDiário);
+
+            const consumoSemanal = this.formulas.projecaoConsumoSemanal(racaoQtd)(faseAtual.diasDaFase);
+
+            const conversaoProjetada = this.formulas.conversaoAlimentarProjetada(qtdPeixes)(consumoSemanal)(
+                faseAtual.peso.de,
+                faseAtual.peso.ate
+            );
+
+            const ganhoPeso = this.formulas.ganhoDePesoProjetado(
+                faseAtual.peso.de,
+                faseAtual.peso.ate
+            );
+
+            const biomassaProjetada = this.formulas.ganhoDeBiomassaProjetado(qtdPeixes)(ganhoPeso);
+
+            const consumoAcumulado = this.formulas.projecaoConsumoAcumulado(
+                acumuladorFase.ultimoConsumoAcumulado
+            )(consumoSemanal);
+
+            const ganhoPesoAcumulado = this.formulas.ganhoDePesoAcumulado(
+                acumuladorFase.ultimoGanhoPesoAcumulado,
+                ganhoPeso
+            );
+
+            const conversaoAcumulada = this.formulas.conversaoAlimentarAcumulada(
+                acumuladorFase.ultimaConversaoAcumulada
+            )(conversaoProjetada);
+
+            const biomassaAcumulada = this.formulas.ganhoDeBiomassaAcumulado(
+                acumuladorFase.ultimaBiomassaAcumulada,
+                biomassaProjetada
+            );
+
+            return {
                 ...faseAtual,
                 raçãoDiariaQtdPeixes: racaoQtd,
-                raçãoDiariaPorTrato: raçãoDiariaPorTrato(racaoQtd)(faseAtual.tratos.tratoDiário),
+
+                // Mantido igual ao código original: divide pelo valor de tratoDiário.
+                // Caso queira usar quantidade de tratos/dia, a regra de negócio precisa ser alterada depois.
+                raçãoDiariaPorTrato: this.formulas.racaoDiariaPorTrato(racaoQtd)(faseAtual.tratos.tratoDiário),
 
                 consumoDeRação: {
                     semanalProjetado: consumoSemanal,
@@ -50,7 +267,9 @@ const períodos = (períodosIncompletos, qtdPeixes) => {
                 },
 
                 custo: {
-                    custoProjetadoDaRação: custoProjetadoDaRação(faseAtual.preçoProjetadoDaRaçãoKg)(consumoSemanal),
+                    custoProjetadoDaRação: this.formulas.custoProjetadoDaRacao(
+                        faseAtual.preçoProjetadoDaRaçãoKg
+                    )(consumoSemanal),
                     preçoDoPeríodo: null,
                     percentualDoPrograma: null
                 },
@@ -65,325 +284,573 @@ const períodos = (períodosIncompletos, qtdPeixes) => {
                     acumuladaSemanaKg: biomassaAcumulada
                 }
             };
+        }
 
-            // Atualiza acumulador da fase
-            return {
-                fasesCompletas: [...acumuladorFase.fasesCompletas, novaFaseCompleta],
-                ultimoConsumoAcumulado: consumoAcumulado,
-                ultimaConversaoAcumulada: conversaoAcumulada,
-                ultimoGanhoPesoAcumulado: ganhoPesoAcumulado,
-                ultimaBiomassaAcumulada: biomassaAcumulada
-            };
+        calcularCustoDoPeriodo(periodo) {
+            return periodo.fases.reduce(
+                (total, fase) => total + (fase.custo.custoProjetadoDaRação || 0),
+                0
+            );
+        }
 
-        }, {
-            fasesCompletas: [],
-            ultimoConsumoAcumulado: acumuladorGeral.ultimoConsumoTotal,
-            ultimaConversaoAcumulada: acumuladorGeral.ultimaConversaoTotal,
-            ultimoGanhoPesoAcumulado: acumuladorGeral.ultimoGanhoPesoTotal,
-            ultimaBiomassaAcumulada: acumuladorGeral.ultimaBiomassaTotal
-        });
+        adicionarCustoTotalDoPeriodo(periodos) {
+            return periodos.map((periodo) => {
+                const custoTotal = this.calcularCustoDoPeriodo(periodo);
+                const novasFases = periodo.fases.map((fase) => ({
+                    ...fase,
+                    custo: {
+                        ...fase.custo,
+                        custoTotalDoPeriodo: custoTotal
+                    }
+                }));
 
-        const novoPeriodoCompleto = { ...periodoAtual, fases: resultadoReduceDasFases.fasesCompletas };
-
-        return {
-            períodosCompletos: [...acumuladorGeral.períodosCompletos, novoPeriodoCompleto],
-            ultimoConsumoTotal: resultadoReduceDasFases.ultimoConsumoAcumulado,
-            ultimaConversaoTotal: resultadoReduceDasFases.ultimaConversaoAcumulada,
-            ultimoGanhoPesoTotal: resultadoReduceDasFases.ultimoGanhoPesoAcumulado,
-            ultimaBiomassaTotal: resultadoReduceDasFases.ultimaBiomassaAcumulada
-        };
-
-    }, {
-        períodosCompletos: [],
-        ultimoConsumoTotal: 0,
-        ultimaConversaoTotal: 0,
-        ultimoGanhoPesoTotal: 0,
-        ultimaBiomassaTotal: 0
-    }).períodosCompletos;
-};
-
-
-// FUNÇÕES DE CUSTO
-
-const calcularCustoDoPeriodo = (periodo) =>
-    periodo.fases.reduce((total, fase) => total + (fase.custo.custoProjetadoDaRação || 0), 0);
-
-const CalcularPreço = (períodos) =>
-    períodos.map(periodo => {
-        const custoTotal = calcularCustoDoPeriodo(periodo);
-        const novasFases = periodo.fases.map(fase => ({
-            ...fase,
-            custo: { ...fase.custo, custoTotalDoPeriodo: custoTotal }
-        }));
-        return { ...periodo, fases: novasFases };
-    });
-
-const adicionarPercentuais = (períodos) => {
-    const custoTotalDoPrograma = períodos.reduce((total, p) => total + calcularCustoDoPeriodo(p), 0);
-    return períodos.map(periodo => {
-        const percentual = custoTotalDoPrograma > 0
-            ? (calcularCustoDoPeriodo(periodo) / custoTotalDoPrograma) * 100
-            : 0;
-        const novasFases = periodo.fases.map(fase => ({
-            ...fase,
-            custo: { ...fase.custo, percentualDoPrograma: percentual }
-        }));
-        return { ...periodo, fases: novasFases };
-    });
-};
-
-
-// FUNÇÕES DE EXIBIÇÃO
-
-function exibirResultadosNaPagina(períodosCompletos) {
-    const container = document.getElementById('container-tabelas');
-    container.innerHTML = '';
-
-    períodosCompletos.forEach(periodo => {
-        // Título 
-        const titulo = document.createElement('h2');
-        titulo.textContent = periodo.nomePeríodo;
-        container.appendChild(titulo);
-
-        // Tabela
-        const tabela = document.createElement('table');
-        tabela.innerHTML = `
-            <thead>
-                <tr>
-                    <th>Semana</th>
-                    <th>Peso (De)</th>
-                    <th>Peso (Até)</th>
-                    <th>Ração Diária Total</th>
-                    <th>Ração por Trato</th>
-                    <th>Ganho de Peso (g)</th>
-                    <th>Ganho de Peso Acum. (g)</th>
-                    <th>Ganho Biomassa Semana (kg)</th>
-                    <th>Biomassa Acum. (kg)</th>
-                    <th>Consumo da Semana (kg)</th>
-                    <th>Consumo Acum. (kg)</th>
-                    <th>Conv. Alimentar</th>
-                    <th>Conv. Alimentar Acum.</th>
-                    <th>Custo Ração Semana (R$)</th>
-                    <th>Custo Total Fase (R$)</th>
-                    <th>% Custo Programa</th>
-                </tr>
-            </thead>
-            <tbody></tbody>
-        `;
-
-        const corpo = tabela.querySelector('tbody');
-
-        periodo.fases.forEach(fase => {
-            const linha = corpo.insertRow();
-            linha.innerHTML = `
-                <td>${fase.semanaDeCriacao}</td>
-                <td>${fase.peso.de.toFixed(1)} g</td>
-                <td>${fase.peso.ate.toFixed(1)} g</td>
-                <td>${fase.raçãoDiariaQtdPeixes.toFixed(0)} g</td>
-                <td>${fase.raçãoDiariaPorTrato.toFixed(0)} g</td>
-                <td>${fase.ganhoDePesoMédioDoPeixe.projetadoSemanaGramas.toFixed(1)} g</td>
-                <td>${fase.ganhoDePesoMédioDoPeixe.acumuladoSemanaGramas.toFixed(1)} g</td>
-                <td>${fase.ganhoBiomassa.projetadaSemanaKg.toFixed(2)} kg</td>
-                <td>${fase.ganhoBiomassa.acumuladaSemanaKg.toFixed(2)} kg</td>
-                <td>${fase.consumoDeRação.semanalProjetado.toFixed(2)} kg</td>
-                <td>${fase.consumoDeRação.semanalProjetadoAcumulado.toFixed(2)} kg</td>
-                <td>${fase.conversaoAlimentar.projetada.toFixed(3)}</td>
-                <td>${fase.conversaoAlimentar.acumuladaProjetada.toFixed(3)}</td>
-                <td>R$ ${fase.custo.custoProjetadoDaRação.toFixed(2)}</td>
-                <td>R$ ${fase.custo.custoTotalDoPeriodo.toFixed(2)}</td>
-                <td>${fase.custo.percentualDoPrograma.toFixed(2)}%</td>
-            `;
-        });
-
-        container.appendChild(tabela);
-
-        const quebraDePagina = document.createElement("div");
-        quebraDePagina.classList.add("page-break");
-        container.appendChild(quebraDePagina);
-    });
-}
-
-function exibirParametrosDeEntrada(listaPeriodos, qtdPeixes) {
-    const container = document.getElementById('container-parametros');
-    let html = '<h2>Parâmetros de Entrada</h2>';
-
-    // Pega o valor dos dias diretamente do input do formulário
-    const diasPorSemana = document.getElementById('tamanhoSemana').value;
-
-    html += `<h3>Geral</h3><ul>`;
-    html += `<li>Quantidade de Peixes: ${qtdPeixes.toLocaleString('pt-BR')}</li>`;
-    html += `<li>Dias por Semana: ${diasPorSemana}</li>`; // USA A VARIÁVEL CORRETA
-    html += `</ul>`;
-
-    // A lógica para exibir os períodos continua a mesma
-    listaPeriodos.forEach(([nome, qtd, dados]) => {
-        html += `<h3>Período: ${nome} (${qtd} fases)</h3><ul>`;
-        html += `<li>Preços da Ração: [${dados.precosRacao.join(', ')}]</li>`;
-        html += `<li>Tratos por Dia: [${dados.tratosPorDia.join(', ')}]</li>`;
-        html += `<li>% do P.V.: [${dados.tratosDiarios.join(', ')}]</li>`;
-        html += '</ul>';
-    });
-
-    container.innerHTML = html;
-}
-
-
-// FORMULÁRIO DINÂMICO
-
-const btnGerarRelatorio = document.getElementById('btn-gerar-relatorio');
-const containerPeriodosForm = document.getElementById('container-periodos-form');
-const btnAdicionarPeriodo = document.getElementById('btn-adicionar-periodo');
-const templatePeriodo = document.getElementById('template-periodo');
-const templateFase = document.getElementById('template-fase');
-
-// Recarregar dados salvos 
-window.addEventListener('DOMContentLoaded', () => {
-    const dadosSalvosJSON = localStorage.getItem('dadosPiscicultura');
-    if (!dadosSalvosJSON) return;
-
-    try {
-        const dadosSalvos = JSON.parse(dadosSalvosJSON);
-        
-        // Preenche os parâmetros gerais
-        document.getElementById('qtdPeixes').value = dadosSalvos.qtdPeixes || 10000;
-        document.getElementById('tamanhoSemana').value = dadosSalvos.diasPorFase || 7; // CORRIGIDO
-
-        // Recria os períodos e fases
-        dadosSalvos.periodos.forEach(([nome, qtd, dados]) => {
-            adicionarNovoPeriodo();
-            const ultimoCard = [...containerPeriodosForm.querySelectorAll('.periodo-card')].pop();
-            ultimoCard.querySelector('.nome-periodo').value = nome;
-
-            const containerFases = ultimoCard.querySelector('.container-fases');
-            for (let i = 0; i < qtd; i++) {
-                const novaFaseCard = templateFase.content.cloneNode(true).querySelector('.fase-card');
-                
-                // Preenche os dados de cada fase (sem o campo 'dias-fase')
-                novaFaseCard.querySelector('.peso-de').value = dados.pesos[i].de;
-                novaFaseCard.querySelector('.peso-ate').value = dados.pesos[i].ate;
-                novaFaseCard.querySelector('.desc-racao').value = dados.descriçõesRacao[i];
-                novaFaseCard.querySelector('.gran-racao').value = dados.granulometrias[i];
-                novaFaseCard.querySelector('.preco-racao').value = dados.precosRacao[i];
-                // LINHA COM ERRO REMOVIDA DAQUI
-                novaFaseCard.querySelector('.trato-diario').value = dados.tratosDiarios[i];
-                novaFaseCard.querySelector('.tratos-dia').value = dados.tratosPorDia[i];
-                containerFases.appendChild(novaFaseCard);
-            }
-        });
-    } catch (error) {
-        console.error("Erro ao carregar dados salvos:", error);
-        localStorage.removeItem('dadosPiscicultura');
-    }
-});
-
-// Adicionar/Remover Períodos e Fases 
-function adicionarNovoPeriodo() {
-    // Agora clona o template inteiro e o adiciona
-    const clonePeriodo = templatePeriodo.content.cloneNode(true);
-    containerPeriodosForm.appendChild(clonePeriodo);
-}
-btnAdicionarPeriodo.addEventListener('click', adicionarNovoPeriodo);
-
-containerPeriodosForm.addEventListener('click', (e) => {
-    if (e.target.classList.contains('btn-adicionar-fase')) {
-        const containerFases = e.target.previousElementSibling;
-        const ultimaFase = containerFases.querySelector('.fase-card:last-child');
-        const novaFaseCard = templateFase.content.cloneNode(true).querySelector('.fase-card');
-
-        if (ultimaFase) {
-            const pesoAteAnterior = ultimaFase.querySelector('.peso-ate').value;
-            [...ultimaFase.querySelectorAll('input')].forEach((input, i) => {
-                novaFaseCard.querySelectorAll('input')[i].value = input.value;
+                return {
+                    ...periodo,
+                    fases: novasFases
+                };
             });
+        }
+
+        adicionarPercentuais(periodos) {
+            const custoTotalDoPrograma = periodos.reduce(
+                (total, periodo) => total + this.calcularCustoDoPeriodo(periodo),
+                0
+            );
+
+            return periodos.map((periodo) => {
+                const percentual = custoTotalDoPrograma > 0
+                    ? (this.calcularCustoDoPeriodo(periodo) / custoTotalDoPrograma) * 100
+                    : 0;
+
+                const novasFases = periodo.fases.map((fase) => ({
+                    ...fase,
+                    custo: {
+                        ...fase.custo,
+                        percentualDoPrograma: percentual
+                    }
+                }));
+
+                return {
+                    ...periodo,
+                    fases: novasFases
+                };
+            });
+        }
+    }
+
+    // ==========================================================
+    // 4. PERSISTÊNCIA
+    // Responsabilidade única: salvar e recuperar dados do localStorage.
+    // ==========================================================
+
+    class ProgramaStorage {
+        constructor(chave = 'dadosPiscicultura') {
+            this.chave = chave;
+        }
+
+        carregar() {
+            const dadosSalvosJSON = localStorage.getItem(this.chave);
+            if (!dadosSalvosJSON) return null;
+
+            try {
+                return JSON.parse(dadosSalvosJSON);
+            } catch (error) {
+                console.error('Erro ao carregar dados salvos:', error);
+                localStorage.removeItem(this.chave);
+                return null;
+            }
+        }
+
+        salvar({ qtdPeixes, diasPorFase, periodos }) {
+            localStorage.setItem(this.chave, JSON.stringify({
+                qtdPeixes,
+                diasPorFase,
+                periodos
+            }));
+        }
+    }
+
+    // ==========================================================
+    // 5. UTILITÁRIOS DE DOM E FORMATAÇÃO
+    // Responsabilidade única: operações auxiliares reaproveitáveis.
+    // ==========================================================
+
+    const Dom = Object.freeze({
+        porId(id) {
+            const elemento = document.getElementById(id);
+            if (!elemento) {
+                throw new Error(`Elemento não encontrado: #${id}`);
+            }
+            return elemento;
+        },
+
+        criar(tag, texto = '') {
+            const elemento = document.createElement(tag);
+            if (texto !== '') {
+                elemento.textContent = texto;
+            }
+            return elemento;
+        },
+
+        limpar(elemento) {
+            elemento.innerHTML = '';
+        }
+    });
+
+    const Formatador = Object.freeze({
+        numero(valor, casas = 0) {
+            return Number(valor).toFixed(casas);
+        },
+
+        inteiro(valor) {
+            return Number(valor).toFixed(0);
+        },
+
+        moeda(valor) {
+            return `R$ ${Number(valor).toFixed(2)}`;
+        },
+
+        percentual(valor) {
+            return `${Number(valor).toFixed(2)}%`;
+        }
+    });
+
+    // ==========================================================
+    // 6. VIEW DO FORMULÁRIO DINÂMICO
+    // Responsabilidade única: ler e montar os campos do formulário.
+    // ==========================================================
+
+    class FormularioPlanoAlimentarView {
+        constructor() {
+            this.qtdPeixesInput = Dom.porId('qtdPeixes');
+            this.tamanhoSemanaInput = Dom.porId('tamanhoSemana');
+            this.containerPeriodosForm = Dom.porId('container-periodos-form');
+            this.btnAdicionarPeriodo = Dom.porId('btn-adicionar-periodo');
+            this.btnGerarRelatorio = Dom.porId('btn-gerar-relatorio');
+            this.templatePeriodo = Dom.porId('template-periodo');
+            this.templateFase = Dom.porId('template-fase');
+        }
+
+        aoAdicionarPeriodo(callback) {
+            this.btnAdicionarPeriodo.addEventListener('click', callback);
+        }
+
+        aoGerarRelatorio(callback) {
+            this.btnGerarRelatorio.addEventListener('click', callback);
+        }
+
+        aoInteragirComPeriodos() {
+            this.containerPeriodosForm.addEventListener('click', (evento) => {
+                const alvo = evento.target;
+
+                if (!(alvo instanceof HTMLElement)) return;
+
+                if (alvo.classList.contains('btn-adicionar-fase')) {
+                    this.adicionarFaseEmPeriodo(alvo);
+                    return;
+                }
+
+                if (alvo.classList.contains('btn-remover-fase')) {
+                    alvo.parentElement?.remove();
+                    return;
+                }
+
+                if (alvo.classList.contains('btn-remover-periodo')) {
+                    alvo.parentElement?.remove();
+                }
+            });
+        }
+
+        adicionarPeriodo() {
+            const novoPeriodoCard = this.templatePeriodo.content.firstElementChild.cloneNode(true);
+            this.containerPeriodosForm.appendChild(novoPeriodoCard);
+            return novoPeriodoCard;
+        }
+
+        adicionarFaseEmPeriodo(botaoAdicionarFase) {
+            const containerFases = botaoAdicionarFase.previousElementSibling;
+            if (!containerFases) return null;
+
+            const novaFaseCard = this.criarFaseCard();
+            const ultimaFase = containerFases.querySelector('.fase-card:last-child');
+
+            if (ultimaFase) {
+                this.copiarDadosDaUltimaFase(ultimaFase, novaFaseCard);
+            }
+
+            containerFases.appendChild(novaFaseCard);
+            return novaFaseCard;
+        }
+
+        criarFaseCard() {
+            return this.templateFase.content.firstElementChild.cloneNode(true);
+        }
+
+        copiarDadosDaUltimaFase(ultimaFase, novaFaseCard) {
+            const pesoAteAnterior = ultimaFase.querySelector('.peso-ate').value;
+            const inputsAnteriores = [...ultimaFase.querySelectorAll('input')];
+            const novosInputs = [...novaFaseCard.querySelectorAll('input')];
+
+            inputsAnteriores.forEach((input, indice) => {
+                novosInputs[indice].value = input.value;
+            });
+
             novaFaseCard.querySelector('.peso-de').value = pesoAteAnterior;
             novaFaseCard.querySelector('.peso-ate').value = '';
         }
 
-        containerFases.appendChild(novaFaseCard);
+        restaurarDados(dadosSalvos) {
+            if (!dadosSalvos) return;
+
+            this.qtdPeixesInput.value = dadosSalvos.qtdPeixes || 10000;
+            this.tamanhoSemanaInput.value = dadosSalvos.diasPorFase || 7;
+
+            if (!Array.isArray(dadosSalvos.periodos)) return;
+
+            dadosSalvos.periodos.forEach(([nome, qtd, dados]) => {
+                const periodoCard = this.adicionarPeriodo();
+                periodoCard.querySelector('.nome-periodo').value = nome;
+
+                const containerFases = periodoCard.querySelector('.container-fases');
+
+                for (let i = 0; i < qtd; i += 1) {
+                    const faseCard = this.criarFaseCard();
+                    this.preencherFaseComDadosSalvos(faseCard, dados, i);
+                    containerFases.appendChild(faseCard);
+                }
+            });
+        }
+
+        preencherFaseComDadosSalvos(faseCard, dados, indice) {
+            faseCard.querySelector('.peso-de').value = dados.pesos[indice].de;
+            faseCard.querySelector('.peso-ate').value = dados.pesos[indice].ate;
+            faseCard.querySelector('.desc-racao').value = dados.descriçõesRacao[indice];
+            faseCard.querySelector('.gran-racao').value = dados.granulometrias[indice];
+            faseCard.querySelector('.preco-racao').value = dados.precosRacao[indice];
+            faseCard.querySelector('.trato-diario').value = dados.tratosDiarios[indice];
+            faseCard.querySelector('.tratos-dia').value = dados.tratosPorDia[indice];
+        }
+
+        obterDadosDoFormulario() {
+            const qtdPeixes = parseFloat(this.qtdPeixesInput.value);
+            const diasPorFase = parseInt(this.tamanhoSemanaInput.value, 10);
+
+            const periodos = [...this.containerPeriodosForm.querySelectorAll('.periodo-card')].map((card) => {
+                const nome = card.querySelector('.nome-periodo').value;
+                const fasesCards = [...card.querySelectorAll('.fase-card')];
+                const qtd = fasesCards.length;
+
+                const dados = {
+                    descriçõesRacao: fasesCards.map((fase) => fase.querySelector('.desc-racao').value),
+                    granulometrias: fasesCards.map((fase) => fase.querySelector('.gran-racao').value),
+                    precosRacao: fasesCards.map((fase) => parseFloat(fase.querySelector('.preco-racao').value)),
+                    pesos: fasesCards.map((fase) => ({
+                        de: parseFloat(fase.querySelector('.peso-de').value),
+                        ate: parseFloat(fase.querySelector('.peso-ate').value)
+                    })),
+                    diasPorFase: Array(qtd).fill(diasPorFase),
+                    tratosDiarios: fasesCards.map((fase) => parseFloat(fase.querySelector('.trato-diario').value)),
+                    tratosPorDia: fasesCards.map((fase) => parseInt(fase.querySelector('.tratos-dia').value, 10))
+                };
+
+                return [nome, qtd, dados];
+            });
+
+            return {
+                qtdPeixes,
+                diasPorFase,
+                periodos
+            };
+        }
     }
-    if (e.target.classList.contains('btn-remover-fase')) e.target.parentElement.remove();
-    if (e.target.classList.contains('btn-remover-periodo')) e.target.parentElement.remove();
-});
 
-// Submissão do formulário
-btnGerarRelatorio.addEventListener('click', () => {
-    const qtdPeixes = parseFloat(document.getElementById('qtdPeixes').value);
-    const diasPorFaseGeral = parseInt(document.getElementById('tamanhoSemana').value);
+    // ==========================================================
+    // 7. RENDERIZAÇÃO DO RELATÓRIO
+    // Responsabilidade única: exibir resultados na tela.
+    // ==========================================================
 
-    const meusPeríodosComDados = [...containerPeriodosForm.querySelectorAll('.periodo-card')].map(card => {
-        const nome = card.querySelector('.nome-periodo').value;
-        const fasesCards = [...card.querySelectorAll('.fase-card')];
-        const qtd = fasesCards.length;
+    class RelatorioRenderer {
+        constructor() {
+            this.containerPrincipal = document.querySelector('.container-principal');
+            this.containerParametros = Dom.porId('container-parametros');
+            this.containerTabelas = Dom.porId('container-tabelas');
+        }
 
-        const dados = {
-            descriçõesRacao: fasesCards.map(f => f.querySelector('.desc-racao').value),
-            granulometrias: fasesCards.map(f => f.querySelector('.gran-racao').value),
-            precosRacao: fasesCards.map(f => parseFloat(f.querySelector('.preco-racao').value)),
-            pesos: fasesCards.map(f => ({
-                de: parseFloat(f.querySelector('.peso-de').value),
-                ate: parseFloat(f.querySelector('.peso-ate').value)
-            })),
-            
-            diasPorFase: Array(qtd).fill(diasPorFaseGeral), // Cria um array com o valor repetido 'qtd' vezes
-            tratosDiarios: fasesCards.map(f => parseFloat(f.querySelector('.trato-diario').value)),
-            tratosPorDia: fasesCards.map(f => parseInt(f.querySelector('.tratos-dia').value))
-        };
-        return [nome, qtd, dados];
-    });
+        exibir(listaPeriodosEntrada, periodosCompletos, qtdPeixes, diasPorSemana) {
+            this.containerPrincipal.style.display = 'flex';
+            this.exibirParametrosDeEntrada(listaPeriodosEntrada, qtdPeixes, diasPorSemana);
+            this.exibirResultadosNaPagina(periodosCompletos);
+        }
 
-    localStorage.setItem('dadosPiscicultura', JSON.stringify({ qtdPeixes, periodos: meusPeríodosComDados }));
+        exibirParametrosDeEntrada(listaPeriodos, qtdPeixes, diasPorSemana) {
+            Dom.limpar(this.containerParametros);
 
-    const estruturaInicial = criarPeríodos(meusPeríodosComDados);
-    const resultadoFinal = adicionarPercentuais(CalcularPreço(períodos(estruturaInicial, qtdPeixes)));
+            this.containerParametros.appendChild(Dom.criar('h2', 'Parâmetros de Entrada'));
 
-    document.querySelector('.container-principal').style.display = 'flex';
-    exibirParametrosDeEntrada(meusPeríodosComDados, qtdPeixes);
-    exibirResultadosNaPagina(resultadoFinal);
-});
+            this.containerParametros.appendChild(Dom.criar('h3', 'Geral'));
+            const listaGeral = Dom.criar('ul');
+            listaGeral.appendChild(Dom.criar('li', `Quantidade de Peixes: ${qtdPeixes.toLocaleString('pt-BR')}`));
+            listaGeral.appendChild(Dom.criar('li', `Dias por Semana: ${diasPorSemana}`));
+            this.containerParametros.appendChild(listaGeral);
 
+            listaPeriodos.forEach(([nome, qtd, dados]) => {
+                this.containerParametros.appendChild(Dom.criar('h3', `Período: ${nome} (${qtd} fases)`));
 
-// ==========================================================
-// FUNÇÕES DE EXPORTAÇÃO DE RELATÓRIOS (VERSÃO CORRIGIDA)
-// ==========================================================
+                const listaPeriodo = Dom.criar('ul');
+                listaPeriodo.appendChild(Dom.criar('li', `Preços da Ração: [${dados.precosRacao.join(', ')}]`));
+                listaPeriodo.appendChild(Dom.criar('li', `Tratos por Dia: [${dados.tratosPorDia.join(', ')}]`));
+                listaPeriodo.appendChild(Dom.criar('li', `% do P.V.: [${dados.tratosDiarios.join(', ')}]`));
+                this.containerParametros.appendChild(listaPeriodo);
+            });
+        }
 
-document.getElementById('btn-exportar-pdf').addEventListener('click', () => {
-    const elementoParaImprimir = document.querySelector('#container-tabelas');
+        exibirResultadosNaPagina(periodosCompletos) {
+            Dom.limpar(this.containerTabelas);
 
-    if (!elementoParaImprimir || elementoParaImprimir.offsetParent === null) {
-        alert("⚠️ Gere o relatório antes de exportar para PDF.");
-        return;
+            periodosCompletos.forEach((periodo) => {
+                this.containerTabelas.appendChild(Dom.criar('h2', periodo.nomePeríodo));
+                this.containerTabelas.appendChild(this.criarTabelaDoPeriodo(periodo));
+
+                const quebraDePagina = Dom.criar('div');
+                quebraDePagina.classList.add('page-break');
+                this.containerTabelas.appendChild(quebraDePagina);
+            });
+        }
+
+        criarTabelaDoPeriodo(periodo) {
+            const tabela = Dom.criar('table');
+            const cabecalho = tabela.createTHead();
+            const linhaCabecalho = cabecalho.insertRow();
+
+            this.obterCabecalhos().forEach((titulo) => {
+                const celula = document.createElement('th');
+                celula.textContent = titulo;
+                linhaCabecalho.appendChild(celula);
+            });
+
+            const corpo = tabela.createTBody();
+            periodo.fases.forEach((fase) => {
+                const linha = corpo.insertRow();
+                this.obterValoresDaFase(fase).forEach((valor) => {
+                    linha.insertCell().textContent = valor;
+                });
+            });
+
+            return tabela;
+        }
+
+        obterCabecalhos() {
+            return [
+                'Semana',
+                'Peso (De)',
+                'Peso (Até)',
+                'Ração Diária Total',
+                'Ração por Trato',
+                'Ganho de Peso (g)',
+                'Ganho de Peso Acum. (g)',
+                'Ganho Biomassa Semana (kg)',
+                'Biomassa Acum. (kg)',
+                'Consumo da Semana (kg)',
+                'Consumo Acum. (kg)',
+                'Conv. Alimentar',
+                'Conv. Alimentar Acum.',
+                'Custo Ração Semana (R$)',
+                'Custo Total Fase (R$)',
+                '% Custo Programa'
+            ];
+        }
+
+        obterValoresDaFase(fase) {
+            return [
+                fase.semanaDeCriacao,
+                `${Formatador.numero(fase.peso.de, 1)} g`,
+                `${Formatador.numero(fase.peso.ate, 1)} g`,
+                `${Formatador.inteiro(fase.raçãoDiariaQtdPeixes)} g`,
+                `${Formatador.inteiro(fase.raçãoDiariaPorTrato)} g`,
+                `${Formatador.numero(fase.ganhoDePesoMédioDoPeixe.projetadoSemanaGramas, 1)} g`,
+                `${Formatador.numero(fase.ganhoDePesoMédioDoPeixe.acumuladoSemanaGramas, 1)} g`,
+                `${Formatador.numero(fase.ganhoBiomassa.projetadaSemanaKg, 2)} kg`,
+                `${Formatador.numero(fase.ganhoBiomassa.acumuladaSemanaKg, 2)} kg`,
+                `${Formatador.numero(fase.consumoDeRação.semanalProjetado, 2)} kg`,
+                `${Formatador.numero(fase.consumoDeRação.semanalProjetadoAcumulado, 2)} kg`,
+                Formatador.numero(fase.conversaoAlimentar.projetada, 3),
+                Formatador.numero(fase.conversaoAlimentar.acumuladaProjetada, 3),
+                Formatador.moeda(fase.custo.custoProjetadoDaRação),
+                Formatador.moeda(fase.custo.custoTotalDoPeriodo),
+                Formatador.percentual(fase.custo.percentualDoPrograma)
+            ];
+        }
     }
 
-    // Estilos e opções
-    const linkEstiloPrincipal = document.querySelector('link[href="ProgramaAlimentar.css"]');
-    const head = document.head;
-    const linkEstiloPdf = document.createElement('link');
-    linkEstiloPdf.rel = 'stylesheet';
-    linkEstiloPdf.href = 'pdf-styles.css'; // O nome do seu arquivo é pdf-styles.css
+    // ==========================================================
+    // 8. EXPORTAÇÃO PARA PDF
+    // Responsabilidade única: gerar o arquivo PDF do relatório.
+    // ==========================================================
 
-    const opt = {
-        margin:       0.1,
-        filename:     'relatorio_plano_alimentar.pdf',
-        image:        { type: 'jpeg', quality: 0.98 },
-        html2canvas:  { scale: 2 },
-        jsPDF:        { unit: 'in', format: 'letter', orientation: 'portrait' }, // Pode manter portrait aqui
-    };
+    class PdfExporter {
+        constructor() {
+            this.botaoExportarPdf = Dom.porId('btn-exportar-pdf');
+        }
 
-    // Aplica o link de estilo do PDF
-    if (linkEstiloPrincipal) linkEstiloPrincipal.disabled = true;
-    
-    linkEstiloPdf.onload = () => {
-        // --- NOVA LINHA: Aplica a escala ANTES de gerar o PDF ---
-        elementoParaImprimir.style.transform = 'scale(0.7)';
+        inicializar() {
+            this.botaoExportarPdf.addEventListener('click', () => this.exportar());
+        }
 
-        html2pdf().set(opt).from(elementoParaImprimir).save().then(() => {
-            // --- NOVA LINHA: Remove a escala DEPOIS de gerar o PDF ---
-            elementoParaImprimir.style.transform = 'none';
+        exportar() {
+            const elementoParaImprimir = Dom.porId('container-tabelas');
 
-            // Limpeza dos estilos
-            head.removeChild(linkEstiloPdf);
-            if (linkEstiloPrincipal) linkEstiloPrincipal.disabled = false;
+            if (!elementoParaImprimir || elementoParaImprimir.offsetParent === null) {
+                alert('⚠️ Gere o relatório antes de exportar para PDF.');
+                return;
+            }
+
+            if (typeof html2pdf !== 'function') {
+                alert('⚠️ A biblioteca de PDF não foi carregada. Verifique sua conexão e tente novamente.');
+                return;
+            }
+
+            const linkEstiloPrincipal = document.querySelector('link[href="ProgramaAlimentar.css"]');
+            const linkEstiloPdf = document.createElement('link');
+            const head = document.head;
+
+            linkEstiloPdf.rel = 'stylesheet';
+            linkEstiloPdf.href = 'pdf-styles.css';
+
+            const opcoesPdf = {
+                margin: 0.1,
+                filename: 'relatorio_plano_alimentar.pdf',
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2 },
+                jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
+            };
+
+            const restaurarTela = () => {
+                elementoParaImprimir.style.transform = 'none';
+                if (linkEstiloPdf.parentElement) {
+                    head.removeChild(linkEstiloPdf);
+                }
+                if (linkEstiloPrincipal) {
+                    linkEstiloPrincipal.disabled = false;
+                }
+            };
+
+            if (linkEstiloPrincipal) {
+                linkEstiloPrincipal.disabled = true;
+            }
+
+            linkEstiloPdf.onload = () => {
+                elementoParaImprimir.style.transform = 'scale(0.7)';
+
+                html2pdf()
+                    .set(opcoesPdf)
+                    .from(elementoParaImprimir)
+                    .save()
+                    .then(restaurarTela)
+                    .catch((erro) => {
+                        console.error('Erro ao gerar PDF:', erro);
+                        restaurarTela();
+                        alert('⚠️ Não foi possível exportar o PDF.');
+                    });
+            };
+
+            linkEstiloPdf.onerror = () => {
+                restaurarTela();
+                alert('⚠️ Não foi possível carregar os estilos do PDF.');
+            };
+
+            head.appendChild(linkEstiloPdf);
+        }
+    }
+
+    // ==========================================================
+    // 9. SERVICE WORKER
+    // Responsabilidade única: registrar o PWA quando o navegador suportar.
+    // ==========================================================
+
+    class ServiceWorkerManager {
+        registrar() {
+            if (!('serviceWorker' in navigator)) return;
+
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('service-worker.js')
+                    .then((registration) => {
+                        console.log('Service Worker registrado com sucesso:', registration);
+                    })
+                    .catch((registrationError) => {
+                        console.log('Falha ao registrar o Service Worker:', registrationError);
+                    });
+            });
+        }
+    }
+
+    // ==========================================================
+    // 10. CONTROLADOR DA APLICAÇÃO
+    // Responsabilidade única: orquestrar os serviços sem misturar regras.
+    // ==========================================================
+
+    class PlanoAlimentarApp {
+        constructor({ formularioView, calculator, renderer, storage, pdfExporter, serviceWorkerManager }) {
+            this.formularioView = formularioView;
+            this.calculator = calculator;
+            this.renderer = renderer;
+            this.storage = storage;
+            this.pdfExporter = pdfExporter;
+            this.serviceWorkerManager = serviceWorkerManager;
+        }
+
+        inicializar() {
+            this.formularioView.restaurarDados(this.storage.carregar());
+            this.formularioView.aoAdicionarPeriodo(() => this.formularioView.adicionarPeriodo());
+            this.formularioView.aoInteragirComPeriodos();
+            this.formularioView.aoGerarRelatorio(() => this.gerarRelatorio());
+            this.pdfExporter.inicializar();
+            this.serviceWorkerManager.registrar();
+        }
+
+        gerarRelatorio() {
+            const dadosFormulario = this.formularioView.obterDadosDoFormulario();
+
+            this.storage.salvar(dadosFormulario);
+
+            const resultadoFinal = this.calculator.calcular(
+                dadosFormulario.periodos,
+                dadosFormulario.qtdPeixes
+            );
+
+            this.renderer.exibir(
+                dadosFormulario.periodos,
+                resultadoFinal,
+                dadosFormulario.qtdPeixes,
+                dadosFormulario.diasPorFase
+            );
+        }
+    }
+
+    const iniciarAplicacaoNoNavegador = () => {
+        const periodoFactory = new PeriodoFactory();
+
+        const app = new PlanoAlimentarApp({
+            formularioView: new FormularioPlanoAlimentarView(),
+            calculator: new ProgramaAlimentarCalculator(FormulasAlimentares, periodoFactory),
+            renderer: new RelatorioRenderer(),
+            storage: new ProgramaStorage(),
+            pdfExporter: new PdfExporter(),
+            serviceWorkerManager: new ServiceWorkerManager()
         });
+
+        app.inicializar();
     };
-    head.appendChild(linkEstiloPdf);
-});
+
+    const estaExecutandoNoNavegador = typeof window !== 'undefined' && typeof document !== 'undefined';
+    const estaExecutandoNoNode = typeof module !== 'undefined' && Boolean(module.exports);
+
+    if (estaExecutandoNoNavegador) {
+        document.addEventListener('DOMContentLoaded', iniciarAplicacaoNoNavegador);
+    } else if (estaExecutandoNoNode) {
+        module.exports = {
+            FormulasAlimentares,
+            PeriodoFactory,
+            ProgramaAlimentarCalculator
+        };
+    }
+})();

@@ -2,7 +2,8 @@
     "name": "Plano Alimentar Piscicultura",
     "short_name": "Piscicultura",
     "description": "Uma ferramenta para calcular e projetar o plano alimentar na piscicultura.",
-    "start_url": "ProgramaAlimentar.html",
+    "start_url": "./ProgramaAlimentar.html",
+    "scope": "./",
     "display": "standalone",
     "background_color": "#ffffff",
     "theme_color": "#0056b3",
@@ -14,7 +15,7 @@
         },
         {
             "src": "ícones/ícone-512.jpg",
-            "type": "image/png",
+            "type": "image/jpeg",
             "sizes": "512x512"
         }
     ]

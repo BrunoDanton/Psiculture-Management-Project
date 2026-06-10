@@ -1,15 +1,15 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Relatório de Piscicultura</title>
-    
-    <link rel="stylesheet" href="ProgramaAlimentar.css">
-    
-    <link rel="manifest" href="manifest.json">
-    
-    <meta name="theme-color" content="#0056b3"/>
-</head>
 
+    <link rel="stylesheet" href="ProgramaAlimentar.css">
+    <link rel="manifest" href="manifest.json">
+
+    <meta name="theme-color" content="#0056b3">
+</head>
 <body>
     <h1><strong>Plano Alimentar Projetado - Cantinho São José</strong></h1>
 
@@ -18,19 +18,17 @@
         <div class="form-grupo">
             <label for="qtdPeixes">Quantidade de Peixes:</label>
             <input type="number" id="qtdPeixes" value="10000" required>
-            
-            <label for="tamanhoSemana">Dias por Semana:</label>    
+
+            <label for="tamanhoSemana">Dias por Semana:</label>
             <input type="number" id="tamanhoSemana" value="7" required>
         </div>
 
         <h2>2. Fases de Cultivo</h2>
-        <div id="container-periodos-form">
-            </div>
+        <div id="container-periodos-form"></div>
         <button type="button" id="btn-adicionar-periodo">Adicionar Fase</button>
         <hr>
         <button type="button" id="btn-gerar-relatorio">Gerar Relatório</button>
     </form>
-
 
     <template id="template-periodo">
         <div class="periodo-card">
@@ -77,27 +75,7 @@
         <button id="btn-exportar-pdf">📄 Exportar PDF</button>
     </div>
 
-    <!-- Biblioteca para PDF -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-
-    <script type="module" src="ProgramaAlimentar.js"></script>
-
-    <script>
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                // Caminho corrigido para ser relativo ao arquivo HTML
-                navigator.serviceWorker.register('service-worker.js') 
-                    .then(registration => {
-                        console.log('Service Worker registrado com sucesso:', registration);
-                    })
-                    .catch(registrationError => {
-                        console.log('Falha ao registrar o Service Worker:', registrationError);
-                    });
-            });
-        }
-    </script>
-
-
-
+    <script src="ProgramaAlimentar.js" defer></script>
 </body>
 </html>
