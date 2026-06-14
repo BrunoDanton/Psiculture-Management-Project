@@ -1,10 +1,10 @@
-#  Plano Alimentar para Piscicultura 🐟
+#  Plano Alimentar para Piscicultura 
 
 Calculadora e simulador para planejamento de piscicultura. Crie fases e semanas de cultivo dinamicamente para projetar o plano alimentar, estimar custos, FCR, ganho de biomassa e conversão alimentar. Uma ferramenta PWA completa, instalável e com funcionamento offline para otimizar a produção e a tomada de decisão.
 
 ---
 
-## ✨ Funcionalidades
+## Funcionalidades
 
 * **Formulário Dinâmico:** Adicione e remova múltiplas fases de cultivo (ex: Alevinagem, Engorda) e múltiplas semanas dentro de cada período.
 * **Preenchimento Automático:** Os dados de uma semana são automaticamente preenchidos na próxima, agilizando a inserção de dados.
@@ -20,7 +20,7 @@ Calculadora e simulador para planejamento de piscicultura. Crie fases e semanas 
     * **Instalável:** Pode ser "instalado" no computador, ganhando um ícone na área de trabalho.
     * **Offline:** Funciona mesmo sem conexão com a internet após o primeiro carregamento.
 
-## 🚀 Tecnologias Utilizadas
+## Tecnologias Utilizadas
 
 * **HTML5:** Estrutura do formulário e das tabelas.
 * **CSS3:** Estilização moderna, incluindo layout com Flexbox e Grid.
@@ -45,7 +45,7 @@ Para rodar este projeto localmente, é necessário servi-lo através de um servi
 4.  Clique com o botão direito no arquivo `ProgramaAlimentar.html` e selecione "Open with Live Server".
 5.  O projeto abrirá no seu navegador. Após alguns segundos, um ícone de instalação aparecerá na barra de endereço, permitindo que você instale o PWA no seu computador.
 
-## 📂 Estrutura dos Arquivos
+## Estrutura dos Arquivos
 
 ```
 /
