@@ -2,8 +2,6 @@
 
 Calculadora e simulador para planejamento de piscicultura. Crie fases e semanas de cultivo dinamicamente para projetar o plano alimentar, estimar custos, FCR, ganho de biomassa e conversão alimentar. Uma ferramenta PWA completa, instalável e com funcionamento offline para otimizar a produção e a tomada de decisão.
 
-![Screenshot do Projeto](Img%20-%20Plano%20Alimentar.png)
-
 ---
 
 ## ✨ Funcionalidades
