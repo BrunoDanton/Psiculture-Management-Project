@@ -1,17 +1,21 @@
 /* ==========================================================================
-   Estilos Executivos de Impressão / Exportação PDF Personalizada
+   Estilos Executivos de Impressão / PDF Personalizado
+   Modo Retrato (A4 Portrait) preservando integralmente o Design System MD3
    ========================================================================== */
 
 @media print {
   @page {
-    size: a4 landscape;
-    margin: 12mm;
+    size: a4 portrait;
+    margin: 10mm;
   }
 
+  html,
   body {
-    background: #fff !important;
-    color: #111827 !important;
-    font-size: 9.5pt;
+    background-color: var(--background) !important;
+    color: var(--on-background) !important;
+    font-size: 9pt;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
   .ambient-orbs,
@@ -38,37 +42,95 @@
 
   #tab-report {
     display: flex !important;
+    flex-direction: column !important;
     gap: 10pt !important;
+  }
+
+  .page-header {
+    margin-bottom: 4pt !important;
+  }
+
+  .page-header h1 {
+    font-size: 14pt !important;
   }
 
   .md-card,
   .kpi-card,
   .phase-chart-box,
-  .phase-kpi-strip {
-    background: #fff !important;
-    border: 1px solid #d1d5db !important;
+  .phase-kpi-mini,
+  .roi-box,
+  .bag-row,
+  .bags-total-bar,
+  .period-badge {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
     box-shadow: none !important;
     break-inside: avoid;
     page-break-inside: avoid;
   }
 
+  .md-card {
+    background-color: var(--surface-container-low) !important;
+    border: 1px solid var(--outline-variant) !important;
+    padding: 10pt !important;
+  }
+
+  .kpi-card {
+    background-color: var(--surface-container-low) !important;
+    border: 1px solid var(--outline-variant) !important;
+    padding: 8pt 10pt !important;
+  }
+
+  /* Layout vertical otimizado para A4 Retrato */
+  .kpi-grid,
+  .phase-kpi-strip,
+  .roi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 7pt !important;
+  }
+
+  .charts-grid,
+  .phase-charts-grid {
+    grid-template-columns: 1fr !important;
+    gap: 9pt !important;
+  }
+
+  .week-chart-scroll {
+    overflow: visible !important;
+  }
+
+  .week-chart-svg,
+  .phase-chart-svg {
+    width: 100% !important;
+    max-height: 175pt !important;
+    height: auto !important;
+  }
+
   .table-wrap {
     overflow: visible !important;
-    border: 1px solid #d1d5db !important;
+    border: 1px solid var(--outline-variant) !important;
+  }
+
+  .data-table {
+    width: 100% !important;
+    font-size: 6.4pt !important;
   }
 
   .data-table th {
-    background: #0b5ed7 !important;
-    color: #fff !important;
+    background-color: var(--primary) !important;
+    color: var(--on-primary) !important;
     position: static !important;
-    font-size: 7.5pt;
-    padding: 4px 5px;
-    print-color-adjust: exact;
+    font-size: 6.2pt !important;
+    padding: 3.5pt 3pt !important;
+    white-space: normal !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
   .data-table td {
-    font-size: 7.5pt;
-    padding: 4px 5px;
+    font-size: 6.4pt !important;
+    padding: 3pt !important;
+    white-space: normal !important;
   }
 
   /* Quebras de página por seção / fase */
