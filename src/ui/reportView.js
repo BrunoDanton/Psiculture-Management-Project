@@ -177,6 +177,70 @@ export class RelatorioRenderer {
     this.costChartContainer.appendChild(bars);
   }
 
+  calcularTetoBonito(maxRaw) {
+    if (!maxRaw || maxRaw <= 0) return 10;
+    const magnitude = 10 ** Math.floor(Math.log10(maxRaw));
+    const norm = maxRaw / magnitude;
+    if (norm <= 1) return magnitude;
+    if (norm <= 1.5) return 1.5 * magnitude;
+    if (norm <= 2) return 2 * magnitude;
+    if (norm <= 2.5) return 2.5 * magnitude;
+    if (norm <= 5) return 5 * magnitude;
+    return 10 * magnitude;
+  }
+
+  formatarTickLateral(valor, unidade) {
+    if (valor >= 1000) {
+      const k = valor / 1000;
+      const txt = Number.isInteger(k) ? String(k) : Formatador.numero(k, 1);
+      return `${txt}k${unidade ? ` ${unidade}` : ''}`;
+    }
+    const num = Number.isInteger(valor) ? Formatador.inteiro(valor) : Formatador.numero(valor, 1);
+    return `${num}${unidade ? ` ${unidade}` : ''}`;
+  }
+
+  desenharEixoY(svg, { padLeft, svgW, baseY, plotH, maxVal, unidade = '', passos = 4 }) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const axisX = padLeft - 6;
+
+    const vLine = document.createElementNS(ns, 'line');
+    vLine.setAttribute('x1', String(axisX));
+    vLine.setAttribute('y1', String(baseY - plotH));
+    vLine.setAttribute('x2', String(axisX));
+    vLine.setAttribute('y2', String(baseY));
+    vLine.setAttribute('stroke', 'var(--outline-variant)');
+    vLine.setAttribute('stroke-width', '1');
+    svg.appendChild(vLine);
+
+    for (let step = 0; step <= passos; step += 1) {
+      const frac = step / passos;
+      const val = maxVal * frac;
+      const y = baseY - frac * plotH;
+
+      const grid = document.createElementNS(ns, 'line');
+      grid.setAttribute('x1', String(axisX));
+      grid.setAttribute('y1', String(y));
+      grid.setAttribute('x2', String(svgW - 10));
+      grid.setAttribute('y2', String(y));
+      grid.setAttribute('stroke', 'var(--outline-variant)');
+      grid.setAttribute('stroke-width', step === 0 ? '1' : '0.8');
+      if (step > 0) {
+        grid.setAttribute('stroke-dasharray', '3 3');
+        grid.setAttribute('stroke-opacity', '0.55');
+      }
+      svg.appendChild(grid);
+
+      const tickLbl = document.createElementNS(ns, 'text');
+      tickLbl.setAttribute('x', String(axisX - 6));
+      tickLbl.setAttribute('y', String(y + 3.5));
+      tickLbl.setAttribute('text-anchor', 'end');
+      tickLbl.setAttribute('font-size', '10');
+      tickLbl.setAttribute('fill', 'var(--on-surface-variant)');
+      tickLbl.textContent = this.formatarTickLateral(val, unidade);
+      svg.appendChild(tickLbl);
+    }
+  }
+
   renderizarGraficoSemanal(serieSemanal) {
     Dom.limpar(this.weeklyChartContainer);
 
@@ -187,16 +251,18 @@ export class RelatorioRenderer {
       return;
     }
 
-    const maxVal = Math.max(
+    const maxRaw = Math.max(
       1,
       ...serieSemanal.flatMap((s) => [s.consumoKg, s.biomassaKg])
     );
-    const barGroupW = 54;
-    const padLeft = 18;
-    const svgW = Math.max(420, padLeft * 2 + serieSemanal.length * barGroupW);
-    const svgH = 210;
+    const maxVal = this.calcularTetoBonito(maxRaw);
+    const barGroupW = 50;
+    const padLeft = 58;
+    const padRight = 14;
+    const svgW = Math.max(360, padLeft + padRight + serieSemanal.length * barGroupW);
+    const svgH = 216;
     const plotH = 152;
-    const baseY = 175;
+    const baseY = 178;
 
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns, 'svg');
@@ -205,35 +271,37 @@ export class RelatorioRenderer {
     svg.setAttribute('role', 'img');
     svg.setAttribute('aria-label', 'Evolução semanal de consumo de ração e ganho de biomassa');
 
+    this.desenharEixoY(svg, { padLeft, svgW, baseY, plotH, maxVal, unidade: 'kg', passos: 4 });
+
     serieSemanal.forEach((s, i) => {
       const x = padLeft + i * barGroupW;
-      const hConsumo = Math.max(3, (s.consumoKg / maxVal) * plotH);
-      const hBiomassa = Math.max(3, (s.biomassaKg / maxVal) * plotH);
+      const hConsumo = Math.max(2, (s.consumoKg / maxVal) * plotH);
+      const hBiomassa = Math.max(2, (s.biomassaKg / maxVal) * plotH);
 
       const rectC = document.createElementNS(ns, 'rect');
-      rectC.setAttribute('x', String(x + 4));
+      rectC.setAttribute('x', String(x + 6));
       rectC.setAttribute('y', String(baseY - hConsumo));
-      rectC.setAttribute('width', '16');
+      rectC.setAttribute('width', '15');
       rectC.setAttribute('height', String(hConsumo));
-      rectC.setAttribute('rx', '4');
+      rectC.setAttribute('rx', '3');
       rectC.setAttribute('fill', 'var(--chart-c1)');
       const titleC = document.createElementNS(ns, 'title');
       titleC.textContent = `Semana ${s.semana} — Consumo: ${Formatador.numero(s.consumoKg, 1)} kg`;
       rectC.appendChild(titleC);
 
       const rectB = document.createElementNS(ns, 'rect');
-      rectB.setAttribute('x', String(x + 23));
+      rectB.setAttribute('x', String(x + 24));
       rectB.setAttribute('y', String(baseY - hBiomassa));
-      rectB.setAttribute('width', '16');
+      rectB.setAttribute('width', '15');
       rectB.setAttribute('height', String(hBiomassa));
-      rectB.setAttribute('rx', '4');
+      rectB.setAttribute('rx', '3');
       rectB.setAttribute('fill', 'var(--chart-c2)');
       const titleB = document.createElementNS(ns, 'title');
       titleB.textContent = `Semana ${s.semana} — Biomassa: ${Formatador.numero(s.biomassaKg, 1)} kg`;
       rectB.appendChild(titleB);
 
       const label = document.createElementNS(ns, 'text');
-      label.setAttribute('x', String(x + 21));
+      label.setAttribute('x', String(x + 22));
       label.setAttribute('y', String(baseY + 18));
       label.setAttribute('text-anchor', 'middle');
       label.setAttribute('font-size', '11');
@@ -243,9 +311,13 @@ export class RelatorioRenderer {
       svg.append(rectC, rectB, label);
     });
 
+    const leg = this.criarLegenda([
+      { cor: 'var(--chart-c1)', texto: 'Consumo (kg)' },
+      { cor: 'var(--chart-c2)', texto: 'Biomassa (kg)' },
+    ]);
     const scrollWrap = Dom.criar('div', '', 'week-chart-scroll');
     scrollWrap.appendChild(svg);
-    this.weeklyChartContainer.appendChild(scrollWrap);
+    this.weeklyChartContainer.append(leg, scrollWrap);
   }
 
   renderizarTabelas(periodosCompletos) {
@@ -345,20 +417,22 @@ export class RelatorioRenderer {
     );
 
     const fases = periodo.fases;
-    const maxVal = Math.max(
+    const maxRaw = Math.max(
       1,
       ...fases.flatMap((f) => [
         f.consumoDeRação.semanalProjetado || 0,
         f.ganhoBiomassa.projetadaSemanaKg || 0,
       ])
     );
+    const maxVal = this.calcularTetoBonito(maxRaw);
 
-    const groupW = 68;
-    const padX = 20;
-    const svgW = Math.max(260, padX * 2 + fases.length * groupW);
-    const svgH = 175;
-    const plotH = 118;
-    const baseY = 144;
+    const groupW = 72;
+    const padLeft = 58;
+    const padRight = 14;
+    const svgW = Math.max(280, padLeft + padRight + fases.length * groupW);
+    const svgH = 188;
+    const plotH = 126;
+    const baseY = 152;
     const ns = 'http://www.w3.org/2000/svg';
 
     const svg = document.createElementNS(ns, 'svg');
@@ -367,15 +441,17 @@ export class RelatorioRenderer {
     svg.setAttribute('role', 'img');
     svg.setAttribute('aria-label', `Consumo e biomassa por semana em ${periodo.nomePeríodo}`);
 
+    this.desenharEixoY(svg, { padLeft, svgW, baseY, plotH, maxVal, unidade: 'kg', passos: 4 });
+
     fases.forEach((f, i) => {
-      const x = padX + i * groupW;
+      const x = padLeft + i * groupW;
       const cKg = f.consumoDeRação.semanalProjetado || 0;
       const bKg = f.ganhoBiomassa.projetadaSemanaKg || 0;
-      const hC = Math.max(3, (cKg / maxVal) * plotH);
-      const hB = Math.max(3, (bKg / maxVal) * plotH);
+      const hC = Math.max(2, (cKg / maxVal) * plotH);
+      const hB = Math.max(2, (bKg / maxVal) * plotH);
 
       const rectC = document.createElementNS(ns, 'rect');
-      rectC.setAttribute('x', String(x + 6));
+      rectC.setAttribute('x', String(x + 10));
       rectC.setAttribute('y', String(baseY - hC));
       rectC.setAttribute('width', '22');
       rectC.setAttribute('height', String(hC));
@@ -386,7 +462,7 @@ export class RelatorioRenderer {
       rectC.appendChild(tC);
 
       const rectB = document.createElementNS(ns, 'rect');
-      rectB.setAttribute('x', String(x + 32));
+      rectB.setAttribute('x', String(x + 36));
       rectB.setAttribute('y', String(baseY - hB));
       rectB.setAttribute('width', '22');
       rectB.setAttribute('height', String(hB));
@@ -397,7 +473,7 @@ export class RelatorioRenderer {
       rectB.appendChild(tB);
 
       const lbl = document.createElementNS(ns, 'text');
-      lbl.setAttribute('x', String(x + 30));
+      lbl.setAttribute('x', String(x + 34));
       lbl.setAttribute('y', String(baseY + 18));
       lbl.setAttribute('text-anchor', 'middle');
       lbl.setAttribute('font-size', '11');
@@ -416,63 +492,74 @@ export class RelatorioRenderer {
   criarGraficoPesoCustoFase(periodo) {
     const box = Dom.criar('div', '', 'phase-chart-box');
     box.append(
-      Dom.criar('h4', 'Curva de Peso (g) & Custo Semanal (R$)', 'phase-chart-title'),
+      Dom.criar('h4', 'Curva de Peso Final por Semana (g)', 'phase-chart-title'),
       this.criarLegenda([
-        { cor: 'var(--chart-c3)', texto: 'Custo Semanal (R$)' },
-        { cor: 'var(--primary)', texto: 'Peso Final (g)' },
+        { cor: 'var(--primary)', texto: 'Peso Final (g) — Linha e barras sincronizadas' },
       ])
     );
 
     const fases = periodo.fases;
-    const maxCusto = Math.max(1, ...fases.map((f) => f.custo.custoProjetadoDaRação || 0));
-    const maxPeso = Math.max(1, ...fases.map((f) => f.peso.ate || 0));
+    const maxPesoRaw = Math.max(1, ...fases.map((f) => f.peso.ate || 0));
+    const maxPeso = this.calcularTetoBonito(maxPesoRaw);
 
-    const groupW = 68;
-    const padX = 20;
-    const svgW = Math.max(260, padX * 2 + fases.length * groupW);
-    const svgH = 175;
-    const plotH = 112;
-    const baseY = 144;
+    const groupW = 72;
+    const padLeft = 58;
+    const padRight = 14;
+    const svgW = Math.max(280, padLeft + padRight + fases.length * groupW);
+    const svgH = 194;
+    const plotH = 122;
+    const baseY = 148;
     const ns = 'http://www.w3.org/2000/svg';
 
     const svg = document.createElementNS(ns, 'svg');
     svg.setAttribute('viewBox', `0 0 ${svgW} ${svgH}`);
     svg.setAttribute('class', 'phase-chart-svg');
     svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', `Peso final e custo semanal em ${periodo.nomePeríodo}`);
+    svg.setAttribute('aria-label', `Evolução de peso final por semana em ${periodo.nomePeríodo}`);
+
+    this.desenharEixoY(svg, { padLeft, svgW, baseY, plotH, maxVal: maxPeso, unidade: 'g', passos: 4 });
 
     const pontosPeso = [];
 
     fases.forEach((f, i) => {
-      const cx = padX + i * groupW + groupW / 2;
+      const cx = padLeft + i * groupW + groupW / 2;
       const custo = f.custo.custoProjetadoDaRação || 0;
       const peso = f.peso.ate || 0;
-      const hCusto = Math.max(3, (custo / maxCusto) * (plotH * 0.82));
-      const yPeso = baseY - Math.max(8, (peso / maxPeso) * plotH);
+      const hPeso = Math.max(2, (peso / maxPeso) * plotH);
+      const yPeso = baseY - hPeso;
 
-      pontosPeso.push({ cx, yPeso, peso, semana: f.semanaDeCriacao });
+      pontosPeso.push({ cx, yPeso, peso, custo, semana: f.semanaDeCriacao });
 
+      // Retângulo sincronizado com a curva: topo do retângulo coincide exatamente com yPeso
       const bar = document.createElementNS(ns, 'rect');
-      bar.setAttribute('x', String(cx - 14));
-      bar.setAttribute('y', String(baseY - hCusto));
-      bar.setAttribute('width', '28');
-      bar.setAttribute('height', String(hCusto));
+      bar.setAttribute('x', String(cx - 16));
+      bar.setAttribute('y', String(yPeso));
+      bar.setAttribute('width', '32');
+      bar.setAttribute('height', String(hPeso));
       bar.setAttribute('rx', '4');
-      bar.setAttribute('fill', 'var(--chart-c3)');
-      bar.setAttribute('fill-opacity', '0.45');
-      const tCusto = document.createElementNS(ns, 'title');
-      tCusto.textContent = `S${f.semanaDeCriacao} Custo: ${Formatador.moeda(custo)}`;
-      bar.appendChild(tCusto);
+      bar.setAttribute('fill', 'var(--primary)');
+      bar.setAttribute('fill-opacity', '0.24');
+      const tBar = document.createElementNS(ns, 'title');
+      tBar.textContent = `S${f.semanaDeCriacao} — Peso: ${Formatador.numero(peso, 0)} g | Custo: ${Formatador.moeda(custo)}`;
+      bar.appendChild(tBar);
 
       const lbl = document.createElementNS(ns, 'text');
       lbl.setAttribute('x', String(cx));
-      lbl.setAttribute('y', String(baseY + 18));
+      lbl.setAttribute('y', String(baseY + 17));
       lbl.setAttribute('text-anchor', 'middle');
       lbl.setAttribute('font-size', '11');
       lbl.setAttribute('fill', 'var(--on-surface-variant)');
       lbl.textContent = `S${f.semanaDeCriacao}`;
 
-      svg.append(bar, lbl);
+      const custoLbl = document.createElementNS(ns, 'text');
+      custoLbl.setAttribute('x', String(cx));
+      custoLbl.setAttribute('y', String(baseY + 31));
+      custoLbl.setAttribute('text-anchor', 'middle');
+      custoLbl.setAttribute('font-size', '9');
+      custoLbl.setAttribute('fill', 'var(--on-surface-variant)');
+      custoLbl.textContent = Formatador.moeda(custo);
+
+      svg.append(bar, lbl, custoLbl);
     });
 
     if (pontosPeso.length > 1) {
@@ -496,15 +583,15 @@ export class RelatorioRenderer {
       dot.setAttribute('r', '4');
       dot.setAttribute('fill', 'var(--primary)');
       const tPeso = document.createElementNS(ns, 'title');
-      tPeso.textContent = `S${p.semana} Peso: ${Formatador.numero(p.peso, 0)} g`;
+      tPeso.textContent = `S${p.semana} — Peso: ${Formatador.numero(p.peso, 0)} g | Custo: ${Formatador.moeda(p.custo)}`;
       dot.appendChild(tPeso);
 
       const valLbl = document.createElementNS(ns, 'text');
       valLbl.setAttribute('x', String(p.cx));
-      valLbl.setAttribute('y', String(Math.max(14, p.yPeso - 8)));
+      valLbl.setAttribute('y', String(Math.max(12, p.yPeso - 8)));
       valLbl.setAttribute('text-anchor', 'middle');
       valLbl.setAttribute('font-size', '10');
-      valLbl.setAttribute('font-weight', '600');
+      valLbl.setAttribute('font-weight', '700');
       valLbl.setAttribute('fill', 'var(--on-surface)');
       valLbl.textContent = `${Formatador.numero(p.peso, 0)}g`;
 
