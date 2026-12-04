@@ -330,8 +330,9 @@ export class RelatorioRenderer {
       return;
     }
 
-    periodosCompletos.forEach((periodo, idx) => {
-      const card = Dom.criar('section', '', `md-card${idx > 0 ? ' page-break' : ''}`);
+    periodosCompletos.forEach((periodo) => {
+      const card = Dom.criar('section', '', 'md-card page-break');
+      card.setAttribute('data-pdf-break', 'section');
       const head = Dom.criar('div', '', 'card-header');
       const titleGroup = Dom.criar('div', '', 'card-title-group');
       titleGroup.appendChild(Dom.criar('h3', periodo.nomePeríodo, 'card-title'));
@@ -348,9 +349,12 @@ export class RelatorioRenderer {
 
       const kpiStrip = this.criarKpisDaFase(periodo);
       const chartsGrid = this.criarGraficosDaFase(periodo);
+      chartsGrid.setAttribute('data-pdf-section', 'phase-charts');
       const hint = Dom.criar('p', 'Deslize a tabela horizontalmente para ver todas as colunas.', 'table-scroll-hint no-print');
+      const tabelaWrap = this.criarTabelaDoPeriodo(periodo);
+      tabelaWrap.setAttribute('data-pdf-section', 'phase-tables');
 
-      card.append(head, kpiStrip, chartsGrid, hint, this.criarTabelaDoPeriodo(periodo));
+      card.append(head, kpiStrip, chartsGrid, hint, tabelaWrap);
       this.tablesContainer.appendChild(card);
     });
   }

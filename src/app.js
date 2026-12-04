@@ -10,6 +10,34 @@ import { PdfExporter } from './ui/pdfExporter.js';
 import { RelatorioRenderer } from './ui/reportView.js';
 import { ThemeManager } from './ui/theme.js';
 
+function criarPlanoEmBranco(indice = 1) {
+  return {
+    nomeProjeto: `Novo Plano #${indice}`,
+    qtdPeixes: 5000,
+    diasPorFase: 7,
+    mortalidadePct: 5,
+    precoVendaKg: 9.5,
+    custoAlevinos: 1500,
+    outrosCustos: 2000,
+    pesoSacoKg: 25,
+    periodos: [
+      [
+        'Fase 1 — Recria',
+        1,
+        {
+          descriçõesRacao: ['Ração Inicial 45% PB'],
+          granulometrias: ['2,0 mm'],
+          precosRacao: [6.5],
+          pesos: [{ de: 5, ate: 20 }],
+          diasPorFase: [7],
+          tratosDiarios: [7.0],
+          tratosPorDia: [4],
+        },
+      ],
+    ],
+  };
+}
+
 class PlanoAlimentarApp {
   constructor() {
     this.storage = new ProgramaStorage();
@@ -23,6 +51,7 @@ class PlanoAlimentarApp {
       this.ativarAba('tab-report');
     });
     this._autosaveTimer = null;
+    this._planoAtivoId = null;
   }
 
   inicializar() {
@@ -32,12 +61,15 @@ class PlanoAlimentarApp {
 
     const salvo = this.storage.carregar();
     if (salvo && salvo.periodos.length > 0) {
+      this._planoAtivoId = salvo.id;
       this.formView.restaurarDados(salvo);
     } else {
-      const exemplo = criarPlanoExemplo();
+      const exemplo = this.storage.criarPlano(criarPlanoExemplo('tilapia'));
+      this._planoAtivoId = exemplo.id;
       this.formView.restaurarDados(exemplo);
-      this.storage.salvar(exemplo);
     }
+
+    this.atualizarSeletorPlanos();
 
     this.formView.aoInteragirComPeriodos();
     this.formView.aoAdicionarPeriodo(() => {
@@ -92,8 +124,10 @@ class PlanoAlimentarApp {
     if (this._autosaveTimer) window.clearTimeout(this._autosaveTimer);
     this._autosaveTimer = window.setTimeout(() => {
       const dados = this.formView.obterDadosDoFormulario();
-      this.storage.salvar(dados);
-      this.atualizarIndicadorSave('Salvo localmente');
+      const salvo = this.storage.salvar({ ...dados, id: this._planoAtivoId });
+      if (salvo) this._planoAtivoId = salvo.id;
+      this.atualizarSeletorPlanos();
+      this.atualizarIndicadorSave('Salvo automaticamente');
     }, 350);
   }
 
@@ -104,9 +138,59 @@ class PlanoAlimentarApp {
     if (mobileEl) mobileEl.textContent = texto;
   }
 
+  atualizarSeletorPlanos() {
+    const select = document.getElementById('select-carregar-plano');
+    if (!select) return;
+
+    const planosSalvos = this.storage.listarPlanos();
+    select.innerHTML = '';
+
+    const optDefault = document.createElement('option');
+    optDefault.value = '';
+    optDefault.textContent = 'Carregar plano...';
+    select.appendChild(optDefault);
+
+    // 1. Ação: Criar novo plano
+    const grpAcoes = document.createElement('optgroup');
+    grpAcoes.label = 'Novo';
+    const optNovo = document.createElement('option');
+    optNovo.value = '__new__';
+    optNovo.textContent = '+ Criar novo plano';
+    grpAcoes.appendChild(optNovo);
+    select.appendChild(grpAcoes);
+
+    // 2. Planos salvos automaticamente pelo usuário
+    if (planosSalvos.length > 0) {
+      const grpSalvos = document.createElement('optgroup');
+      grpSalvos.label = 'Meus Planos Salvos';
+      planosSalvos.forEach((plano) => {
+        const opt = document.createElement('option');
+        opt.value = `saved:${plano.id}`;
+        const sufixo = plano.id === this._planoAtivoId ? ' (Atual)' : '';
+        opt.textContent = `${plano.nomeProjeto}${sufixo}`;
+        grpSalvos.appendChild(opt);
+      });
+      select.appendChild(grpSalvos);
+    }
+
+    // 3. Planos de exemplo sempre no final da lista, identificados como exemplo
+    const grpExemplos = document.createElement('optgroup');
+    grpExemplos.label = 'Planos de Exemplo';
+    Object.values(PRESETS_ESPECIES).forEach((preset) => {
+      const opt = document.createElement('option');
+      opt.value = `example:${preset.id}`;
+      opt.textContent = `Exemplo: ${preset.label}`;
+      grpExemplos.appendChild(opt);
+    });
+    select.appendChild(grpExemplos);
+
+    select.value = '';
+  }
+
   atualizarRelatorio() {
     const dados = this.formView.obterDadosDoFormulario();
-    this.storage.salvar(dados);
+    const salvo = this.storage.salvar({ ...dados, id: this._planoAtivoId });
+    if (salvo) this._planoAtivoId = salvo.id;
     const calculado = this.calculator.calcular(dados.periodos, dados.qtdPeixes, {
       mortalidadePct: dados.mortalidadePct,
     });
@@ -121,26 +205,51 @@ class PlanoAlimentarApp {
   }
 
   vincularAcoesDados() {
-    const selectPreset = document.getElementById('select-preset-especie');
-    selectPreset?.addEventListener('change', (evt) => {
-      const especieId = evt.target.value;
-      if (!especieId) return;
-      const preset = PRESETS_ESPECIES[especieId];
-      const exemplo = criarPlanoExemplo(especieId);
-      this.formView.restaurarDados(exemplo);
-      this.storage.salvar(exemplo);
-      this.atualizarRelatorio();
-      showToast(`Modelo "${preset?.label || especieId}" carregado.`, 'success');
+    const selectPlano = document.getElementById('select-carregar-plano');
+    selectPlano?.addEventListener('change', (evt) => {
+      const valor = evt.target.value;
+      if (!valor) return;
+
+      if (valor === '__new__') {
+        const qtdExistentes = this.storage.listarPlanos().length;
+        const novo = this.storage.criarPlano(criarPlanoEmBranco(qtdExistentes + 1));
+        this._planoAtivoId = novo.id;
+        this.formView.restaurarDados(novo);
+        this.atualizarSeletorPlanos();
+        this.atualizarRelatorio();
+        showToast(`Novo plano "${novo.nomeProjeto}" criado e salvo automaticamente.`, 'success');
+      } else if (valor.startsWith('saved:')) {
+        const planId = valor.slice('saved:'.length);
+        const carregado = this.storage.selecionarPlano(planId);
+        if (carregado) {
+          this._planoAtivoId = carregado.id;
+          this.formView.restaurarDados(carregado);
+          this.atualizarSeletorPlanos();
+          this.atualizarRelatorio();
+          showToast(`Plano "${carregado.nomeProjeto}" carregado.`, 'success');
+        }
+      } else if (valor.startsWith('example:')) {
+        const especieId = valor.slice('example:'.length);
+        const preset = PRESETS_ESPECIES[especieId];
+        const exemplo = this.storage.criarPlano(criarPlanoExemplo(especieId));
+        this._planoAtivoId = exemplo.id;
+        this.formView.restaurarDados(exemplo);
+        this.atualizarSeletorPlanos();
+        this.atualizarRelatorio();
+        showToast(`Plano de exemplo "${preset?.label || especieId}" carregado.`, 'success');
+      }
+
       evt.target.value = '';
     });
 
     document.querySelectorAll('[data-action="load-preset"]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const exemplo = criarPlanoExemplo('tilapia');
+        const exemplo = this.storage.criarPlano(criarPlanoExemplo('tilapia'));
+        this._planoAtivoId = exemplo.id;
         this.formView.restaurarDados(exemplo);
-        this.storage.salvar(exemplo);
+        this.atualizarSeletorPlanos();
         this.atualizarRelatorio();
-        showToast('Modelo padrão (Tilápia — Cantinho São José) restaurado.', 'success');
+        showToast('Plano de exemplo (Tilápia — Cantinho São José) carregado.', 'success');
       });
     });
 
@@ -201,10 +310,12 @@ class PlanoAlimentarApp {
         if (!this.storage.validarEstrutura(parsed)) {
           throw new Error('Estrutura inválida');
         }
-        this.formView.restaurarDados(parsed);
-        this.storage.salvar(parsed);
+        const importado = this.storage.criarPlano(parsed);
+        this._planoAtivoId = importado.id;
+        this.formView.restaurarDados(importado);
+        this.atualizarSeletorPlanos();
         this.atualizarRelatorio();
-        showToast('Plano importado com sucesso.', 'success');
+        showToast(`Plano "${importado.nomeProjeto}" importado e salvo.`, 'success');
       } catch {
         showToast('Arquivo JSON inválido para o plano alimentar.', 'error');
       } finally {
@@ -215,12 +326,12 @@ class PlanoAlimentarApp {
     document.querySelectorAll('[data-action="clear-data"]').forEach((btn) => {
       btn.addEventListener('click', () => {
         this.storage.limpar();
-        this.formView.limparPeriodos();
-        const card = this.formView.adicionarPeriodo('Fase 1');
-        this.formView.adicionarFaseEmPeriodo(card);
-        this.formView.atualizarBadgeSemanas(card);
+        const novo = this.storage.criarPlano(criarPlanoEmBranco(1));
+        this._planoAtivoId = novo.id;
+        this.formView.restaurarDados(novo);
+        this.atualizarSeletorPlanos();
         this.atualizarRelatorio();
-        showToast('Dados limpos. Iniciando novo plano.', 'info');
+        showToast('Dados limpos. Novo plano iniciado.', 'info');
       });
     });
   }

@@ -79,7 +79,7 @@ describe('ProgramaAlimentarCalculator', () => {
 });
 
 describe('ProgramaStorage', () => {
-  test('salva, carrega, valida e limpa dados em storage em memória', () => {
+  test('salva, cria múltiplos planos, alterna plano ativo, migra legado e limpa dados', () => {
     const map = new Map();
     const fakeStorage = {
       getItem: (k) => (map.has(k) ? map.get(k) : null),
@@ -87,13 +87,21 @@ describe('ProgramaStorage', () => {
       removeItem: (k) => map.delete(k),
     };
 
-    const storage = new ProgramaStorage('test_key', fakeStorage);
-    const exemplo = criarPlanoExemplo();
-    storage.salvar(exemplo);
+    const storage = new ProgramaStorage('test_planos_key', fakeStorage);
+    const p1 = storage.criarPlano(criarPlanoExemplo('tilapia'));
+    const p2 = storage.criarPlano(criarPlanoExemplo('tambaqui'));
 
-    const carregado = storage.carregar();
-    expect(carregado?.qtdPeixes).toBe(10000);
-    expect(carregado?.periodos).toHaveLength(3);
+    expect(storage.listarPlanos()).toHaveLength(2);
+    expect(storage.obterPlanoAtivoId()).toBe(p2.id);
+
+    const selecionado = storage.selecionarPlano(p1.id);
+    expect(selecionado?.qtdPeixes).toBe(10000);
+    expect(storage.obterPlanoAtivoId()).toBe(p1.id);
+
+    // Salvamento automático atualiza o plano ativo sem duplicar
+    storage.salvar({ ...p1, nomeProjeto: 'Viveiro Principal Atualizado' });
+    expect(storage.listarPlanos()).toHaveLength(2);
+    expect(storage.carregar()?.nomeProjeto).toBe('Viveiro Principal Atualizado');
 
     storage.limpar();
     expect(storage.carregar()).toBeNull();

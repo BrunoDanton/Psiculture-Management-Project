@@ -91,16 +91,11 @@
       <section id="tab-editor" class="tab-page active" aria-label="Planejamento alimentar">
         <header class="page-header">
           <div>
-            <h1>Planejamento Alimentar</h1>
-            <p>Configure lote, mortalidade, parâmetros financeiros e fases de cultivo. Alterações são salvas automaticamente.</p>
+            <h1>Plano Alimentar Projetado</h1>
+            <p>Configure lote, mortalidade, parâmetros financeiros e fases de cultivo. Alterações são salvas automaticamente por plano.</p>
           </div>
           <div class="header-actions">
-            <select id="select-preset-especie" class="select-pill" aria-label="Carregar modelo por espécie">
-              <option value="">Carregar espécie...</option>
-              <option value="tilapia">Tilápia (Cantinho São José)</option>
-              <option value="tambaqui">Tambaqui (Semi-intensivo)</option>
-              <option value="pintado">Pintado / Surubim</option>
-            </select>
+            <select id="select-carregar-plano" class="select-pill" aria-label="Carregar ou criar plano alimentar"></select>
             <button type="button" class="btn btn-primary" id="btn-gerar-relatorio">Ver Relatório</button>
           </div>
         </header>
@@ -188,11 +183,11 @@
           </div>
         </header>
 
-        <div id="report-kpi-grid" class="kpi-grid"></div>
+        <div id="report-kpi-grid" class="kpi-grid" data-pdf-section="kpis"></div>
 
         <!-- Viabilidade Financeira (ROI) + Previsão em Sacos -->
-        <div class="charts-grid">
-          <section class="md-card">
+        <div class="charts-grid" data-pdf-group="roi-bags" data-pdf-break="section">
+          <section class="md-card" data-pdf-section="roi">
             <div class="card-header">
               <div class="card-title-group">
                 <div>
@@ -204,7 +199,7 @@
             <div id="report-roi-container"></div>
           </section>
 
-          <section class="md-card">
+          <section class="md-card" data-pdf-section="bags">
             <div class="card-header">
               <div class="card-title-group">
                 <div>
@@ -217,7 +212,7 @@
           </section>
         </div>
 
-        <div class="charts-grid">
+        <div class="charts-grid" data-pdf-section="global-charts" data-pdf-break="section">
           <section class="md-card">
             <div class="card-header">
               <div class="card-title-group">
@@ -304,6 +299,58 @@
       <span>Ajustes</span>
     </button>
   </nav>
+
+  <!-- Modal de Relatório Personalizado (PDF) -->
+  <dialog id="modal-pdf-custom" class="pdf-dialog no-print" aria-labelledby="pdf-modal-title">
+    <form method="dialog" class="pdf-dialog-inner" id="form-pdf-custom">
+      <div class="pdf-dialog-head">
+        <div>
+          <h2 id="pdf-modal-title">Exportar Relatório Personalizado (PDF)</h2>
+          <p>Escolha quais seções devem entrar no PDF e se cada bloco inicia em uma nova página.</p>
+        </div>
+        <button type="button" class="btn btn-outline btn-icon" id="btn-fechar-pdf-modal" aria-label="Fechar">&times;</button>
+      </div>
+
+      <div class="pdf-check-list">
+        <label class="pdf-check-item">
+          <input type="checkbox" name="pdf-sec" value="kpis" checked />
+          <span>Resumo Executivo (KPIs do Lote)</span>
+        </label>
+        <label class="pdf-check-item">
+          <input type="checkbox" name="pdf-sec" value="roi" checked />
+          <span>Viabilidade Econômica (ROI &amp; Ponto de Equilíbrio)</span>
+        </label>
+        <label class="pdf-check-item">
+          <input type="checkbox" name="pdf-sec" value="bags" checked />
+          <span>Previsão de Compra de Ração (Sacos)</span>
+        </label>
+        <label class="pdf-check-item">
+          <input type="checkbox" name="pdf-sec" value="global-charts" checked />
+          <span>Gráficos Globais (Custo por Fase e Evolução Semanal)</span>
+        </label>
+        <label class="pdf-check-item">
+          <input type="checkbox" name="pdf-sec" value="phase-charts" checked />
+          <span>Gráficos Individuais por Fase</span>
+        </label>
+        <label class="pdf-check-item">
+          <input type="checkbox" name="pdf-sec" value="phase-tables" checked />
+          <span>Tabelas Zootécnicas Detalhadas por Fase</span>
+        </label>
+
+        <hr class="pdf-check-divider" />
+
+        <label class="pdf-check-item">
+          <input type="checkbox" id="opt-pdf-page-breaks" checked />
+          <span>Dividir automaticamente por páginas (1 seção / fase por página)</span>
+        </label>
+      </div>
+
+      <div class="pdf-dialog-foot">
+        <button type="button" class="btn btn-outline" id="btn-cancelar-pdf-modal">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="btn-confirmar-pdf">Gerar PDF</button>
+      </div>
+    </form>
+  </dialog>
 
   <!-- Toast Container -->
   <div id="toast-stack" class="toast-stack no-print" aria-live="polite"></div>

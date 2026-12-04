@@ -1,19 +1,26 @@
 /* ==========================================================================
-   Estilos Executivos de Impressão / Exportação PDF
+   Estilos Executivos de Impressão / Exportação PDF Personalizada
    ========================================================================== */
 
 @media print {
+  @page {
+    size: a4 landscape;
+    margin: 12mm;
+  }
+
   body {
     background: #fff !important;
     color: #111827 !important;
-    font-size: 10pt;
+    font-size: 9.5pt;
   }
 
   .ambient-orbs,
   .nav-rail,
+  .mobile-topbar,
   .bottom-nav,
   .header-actions,
   .toast-stack,
+  .pdf-dialog,
   #tab-editor,
   #tab-settings,
   .no-print {
@@ -31,14 +38,18 @@
 
   #tab-report {
     display: flex !important;
+    gap: 10pt !important;
   }
 
   .md-card,
-  .kpi-card {
+  .kpi-card,
+  .phase-chart-box,
+  .phase-kpi-strip {
     background: #fff !important;
     border: 1px solid #d1d5db !important;
     box-shadow: none !important;
     break-inside: avoid;
+    page-break-inside: avoid;
   }
 
   .table-wrap {
@@ -47,11 +58,12 @@
   }
 
   .data-table th {
-    background: #0b6399 !important;
+    background: #0b5ed7 !important;
     color: #fff !important;
     position: static !important;
     font-size: 7.5pt;
     padding: 4px 5px;
+    print-color-adjust: exact;
   }
 
   .data-table td {
@@ -59,7 +71,25 @@
     padding: 4px 5px;
   }
 
-  .page-break {
+  /* Quebras de página por seção / fase */
+  body.pdf-page-breaks [data-pdf-break="section"],
+  body.pdf-page-breaks .page-break {
     break-before: page;
+    page-break-before: always;
+  }
+
+  /* Seções ocultadas pelo usuário no Relatório Personalizado */
+  body.pdf-hide-kpis [data-pdf-section="kpis"],
+  body.pdf-hide-roi [data-pdf-section="roi"],
+  body.pdf-hide-bags [data-pdf-section="bags"],
+  body.pdf-hide-global-charts [data-pdf-section="global-charts"],
+  body.pdf-hide-phase-charts [data-pdf-section="phase-charts"],
+  body.pdf-hide-phase-tables [data-pdf-section="phase-tables"] {
+    display: none !important;
+  }
+
+  body.pdf-hide-roi.pdf-hide-bags [data-pdf-group="roi-bags"],
+  body.pdf-hide-phase-charts.pdf-hide-phase-tables #report-tables-container {
+    display: none !important;
   }
 }
