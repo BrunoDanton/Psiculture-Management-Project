@@ -5,7 +5,8 @@
 Refatorada com base na arquitetura e no design system da plataforma web do **DietIA** (**Material Design 3**, modo claro/escuro com 4 paletas dinâmicas, ES Modules desacoplados, auto-save local, gráficos SVG nativos e CI automatizado com Bun).
 
 > [!IMPORTANT]
-> **Documentação Técnica:**
+> **Acesso & Documentação:**
+> - **Demo Online (GitHub Pages):** [brunodanton.github.io/Psiculture-Management-Project](https://brunodanton.github.io/Psiculture-Management-Project/)
 > - **Arquitetura & ADRs:** [docs/architecture.md](docs/architecture.md)
 > - **PWA Offline:** `manifest.json` + `service-worker.js` (`piscicultura-cache-v3`) com exportação de PDF 100% offline via `@media print` e backup/restauração em JSON.
 
