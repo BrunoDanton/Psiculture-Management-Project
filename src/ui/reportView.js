@@ -6,6 +6,8 @@ import { Dom, Formatador } from './dom.js';
 export class RelatorioRenderer {
   constructor() {
     this.kpiContainer = Dom.porId('report-kpi-grid');
+    this.roiContainer = Dom.porId('report-roi-container');
+    this.bagsContainer = Dom.porId('report-bags-container');
     this.costChartContainer = Dom.porId('report-cost-chart');
     this.weeklyChartContainer = Dom.porId('report-weekly-chart');
     this.tablesContainer = Dom.porId('report-tables-container');
@@ -13,12 +15,97 @@ export class RelatorioRenderer {
   }
 
   exibir(dadosEntrada, periodosCompletos, resumo) {
-    this.reportSubtitle.textContent = `${dadosEntrada.nomeProjeto} · ${Formatador.inteiro(dadosEntrada.qtdPeixes)} peixes · ${resumo.totalSemanas} semanas (${resumo.totalDias} dias)`;
+    const mortTxt = dadosEntrada.mortalidadePct
+      ? ` · ${Formatador.numero(dadosEntrada.mortalidadePct, 1)}% mort. (${Formatador.inteiro(resumo.peixesFinais)} vivos)`
+      : '';
+    this.reportSubtitle.textContent = `${dadosEntrada.nomeProjeto} · ${Formatador.inteiro(dadosEntrada.qtdPeixes)} peixes${mortTxt} · ${resumo.totalSemanas} sem. (${resumo.totalDias} dias)`;
 
     this.renderizarKpis(resumo);
+    this.renderizarRoi(resumo);
+    this.renderizarSacos(resumo);
     this.renderizarGraficoCustos(resumo.custosPorPeriodo);
     this.renderizarGraficoSemanal(resumo.serieSemanal);
     this.renderizarTabelas(periodosCompletos);
+  }
+
+  renderizarRoi(resumo) {
+    Dom.limpar(this.roiContainer);
+    const fin = resumo.financeiro;
+
+    const grid = Dom.criar('div', '', 'roi-grid');
+    const positivo = fin.lucroLiquido >= 0;
+
+    const itens = [
+      {
+        label: 'Receita Bruta Estimada',
+        val: Formatador.moeda(fin.receitaBruta),
+        sub: `${Formatador.numero(resumo.biomassaFinalDespescaKg, 1)} kg × ${Formatador.moeda(fin.precoVendaKg)}/kg`,
+      },
+      {
+        label: 'Custo Total de Produção',
+        val: Formatador.moeda(fin.custoProducaoTotal),
+        sub: `Ração ${Formatador.moeda(fin.custoRacaoTotal)} + Insumos ${Formatador.moeda(fin.custoAlevinos + fin.outrosCustos)}`,
+      },
+      {
+        label: positivo ? 'Lucro Líquido Projetado' : 'Prejuízo Projetado',
+        val: Formatador.moeda(fin.lucroLiquido),
+        sub: `Margem ${Formatador.percentual(fin.margemLiquidaPct)} · ROI ${Formatador.percentual(fin.roiPct)}`,
+        highlight: positivo ? 'roi-positive' : 'roi-negative',
+      },
+      {
+        label: 'Ponto de Equilíbrio',
+        val: `${Formatador.moeda(fin.pontoEquilibrioKg)}/kg`,
+        sub: 'Preço mínimo por kg vivo p/ empatar',
+      },
+    ];
+
+    itens.forEach((it) => {
+      const box = Dom.criar('div', '', `roi-box${it.highlight ? ` ${it.highlight}` : ''}`);
+      box.append(
+        Dom.criar('span', it.label, 'roi-label'),
+        Dom.criar('strong', it.val, 'roi-val'),
+        Dom.criar('span', it.sub, 'roi-sub')
+      );
+      grid.appendChild(box);
+    });
+
+    this.roiContainer.appendChild(grid);
+  }
+
+  renderizarSacos(resumo) {
+    Dom.limpar(this.bagsContainer);
+
+    if (!resumo.previsaoSacos.length) {
+      this.bagsContainer.appendChild(
+        Dom.criar('p', 'Sem consumo projetado para calcular sacos.', 'empty-state')
+      );
+      return;
+    }
+
+    const totalBanner = Dom.criar('div', '', 'bags-total-bar');
+    totalBanner.append(
+      Dom.criar('span', `Total estimado (sacos de ${resumo.pesoSacoKg} kg)`),
+      Dom.criar('strong', `${resumo.totalSacos} sacos · ${Formatador.numero(resumo.consumoTotalKg, 1)} kg`)
+    );
+
+    const list = Dom.criar('div', '', 'bags-list');
+    resumo.previsaoSacos.forEach((s) => {
+      const row = Dom.criar('div', '', 'bag-row');
+      const left = Dom.criar('div', '', 'bag-row-left');
+      left.append(
+        Dom.criar('strong', s.descricao, 'bag-row-title'),
+        Dom.criar('span', `Granulometria: ${s.granulometria} · ${Formatador.numero(s.consumoKg, 1)} kg`, 'bag-row-sub')
+      );
+      const right = Dom.criar('div', '', 'bag-row-right');
+      right.append(
+        Dom.criar('span', `${s.sacos} ${s.sacos === 1 ? 'saco' : 'sacos'}`, 'period-badge'),
+        Dom.criar('span', Formatador.moeda(s.custoTotal), 'bag-row-cost')
+      );
+      row.append(left, right);
+      list.appendChild(row);
+    });
+
+    this.bagsContainer.append(totalBanner, list);
   }
 
   renderizarKpis(resumo) {

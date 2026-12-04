@@ -1,9 +1,10 @@
 import { ProgramaAlimentarCalculator, PeriodoFactory } from './domain/calculator.js';
 import { FormulasAlimentares } from './domain/formulas.js';
-import { criarPlanoExemplo } from './domain/presets.js';
+import { criarPlanoExemplo, PRESETS_ESPECIES } from './domain/presets.js';
 import { ServiceWorkerManager } from './pwa/serviceWorker.js';
 import { ProgramaStorage } from './storage/programStorage.js';
 import { showToast } from './ui/dom.js';
+import { gerarCsvRelatorio, gerarResumoWhatsApp } from './ui/exportUtils.js';
 import { FormularioPlanoAlimentarView } from './ui/formView.js';
 import { PdfExporter } from './ui/pdfExporter.js';
 import { RelatorioRenderer } from './ui/reportView.js';
@@ -106,19 +107,70 @@ class PlanoAlimentarApp {
   atualizarRelatorio() {
     const dados = this.formView.obterDadosDoFormulario();
     this.storage.salvar(dados);
-    const calculado = this.calculator.calcular(dados.periodos, dados.qtdPeixes);
-    const resumo = this.calculator.resumir(calculado);
+    const calculado = this.calculator.calcular(dados.periodos, dados.qtdPeixes, {
+      mortalidadePct: dados.mortalidadePct,
+    });
+    const resumo = this.calculator.resumir(calculado, {
+      precoVendaKg: dados.precoVendaKg,
+      custoAlevinos: dados.custoAlevinos,
+      outrosCustos: dados.outrosCustos,
+      pesoSacoKg: dados.pesoSacoKg,
+    });
+    this._ultimoEstadoRelatorio = { dados, calculado, resumo };
     this.reportView.exibir(dados, calculado, resumo);
   }
 
   vincularAcoesDados() {
+    const selectPreset = document.getElementById('select-preset-especie');
+    selectPreset?.addEventListener('change', (evt) => {
+      const especieId = evt.target.value;
+      if (!especieId) return;
+      const preset = PRESETS_ESPECIES[especieId];
+      const exemplo = criarPlanoExemplo(especieId);
+      this.formView.restaurarDados(exemplo);
+      this.storage.salvar(exemplo);
+      this.atualizarRelatorio();
+      showToast(`Modelo "${preset?.label || especieId}" carregado.`, 'success');
+      evt.target.value = '';
+    });
+
     document.querySelectorAll('[data-action="load-preset"]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const exemplo = criarPlanoExemplo();
+        const exemplo = criarPlanoExemplo('tilapia');
         this.formView.restaurarDados(exemplo);
         this.storage.salvar(exemplo);
         this.atualizarRelatorio();
-        showToast('Modelo padrão (Cantinho São José) restaurado.', 'success');
+        showToast('Modelo padrão (Tilápia — Cantinho São José) restaurado.', 'success');
+      });
+    });
+
+    document.querySelectorAll('[data-action="copy-whatsapp"]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        this.atualizarRelatorio();
+        const { dados, calculado, resumo } = this._ultimoEstadoRelatorio;
+        const texto = gerarResumoWhatsApp(dados, calculado, resumo);
+        try {
+          await navigator.clipboard.writeText(texto);
+          showToast('Resumo formatado copiado para colar no WhatsApp!', 'success');
+        } catch {
+          showToast('Não foi possível acessar a área de transferência.', 'error');
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="export-csv"]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.atualizarRelatorio();
+        const { calculado } = this._ultimoEstadoRelatorio;
+        const csv = gerarCsvRelatorio(calculado);
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'plano_alimentar_piscicultura.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Planilha CSV (Excel) exportada.', 'success');
       });
     });
 

@@ -8,6 +8,11 @@ export class FormularioPlanoAlimentarView {
     this.nomeProjetoInput = Dom.porId('nomeProjeto');
     this.qtdPeixesInput = Dom.porId('qtdPeixes');
     this.tamanhoSemanaInput = Dom.porId('tamanhoSemana');
+    this.mortalidadePctInput = Dom.porId('mortalidadePct');
+    this.pesoSacoKgInput = Dom.porId('pesoSacoKg');
+    this.precoVendaKgInput = Dom.porId('precoVendaKg');
+    this.custoAlevinosInput = Dom.porId('custoAlevinos');
+    this.outrosCustosInput = Dom.porId('outrosCustos');
     this.containerPeriodosForm = Dom.porId('container-periodos-form');
     this.btnAdicionarPeriodo = Dom.porId('btn-adicionar-periodo');
     this.btnGerarRelatorio = Dom.porId('btn-gerar-relatorio');
@@ -21,9 +26,16 @@ export class FormularioPlanoAlimentarView {
     const disparar = () => {
       if (typeof this._onChange === 'function') this._onChange();
     };
-    this.nomeProjetoInput.addEventListener('input', disparar);
-    this.qtdPeixesInput.addEventListener('input', disparar);
-    this.tamanhoSemanaInput.addEventListener('input', disparar);
+    [
+      this.nomeProjetoInput,
+      this.qtdPeixesInput,
+      this.tamanhoSemanaInput,
+      this.mortalidadePctInput,
+      this.pesoSacoKgInput,
+      this.precoVendaKgInput,
+      this.custoAlevinosInput,
+      this.outrosCustosInput,
+    ].forEach((input) => input.addEventListener('input', disparar));
     this.containerPeriodosForm.addEventListener('input', disparar);
   }
 
@@ -137,6 +149,11 @@ export class FormularioPlanoAlimentarView {
     this.nomeProjetoInput.value = dadosSalvos.nomeProjeto || 'Cantinho São José';
     this.qtdPeixesInput.value = dadosSalvos.qtdPeixes || 10000;
     this.tamanhoSemanaInput.value = dadosSalvos.diasPorFase || 7;
+    this.mortalidadePctInput.value = dadosSalvos.mortalidadePct ?? 8;
+    this.pesoSacoKgInput.value = dadosSalvos.pesoSacoKg ?? 25;
+    this.precoVendaKgInput.value = dadosSalvos.precoVendaKg ?? 9.5;
+    this.custoAlevinosInput.value = dadosSalvos.custoAlevinos ?? 2500;
+    this.outrosCustosInput.value = dadosSalvos.outrosCustos ?? 3500;
 
     if (!Array.isArray(dadosSalvos.periodos)) return;
 
@@ -168,6 +185,11 @@ export class FormularioPlanoAlimentarView {
     const nomeProjeto = this.nomeProjetoInput.value.trim() || 'Cantinho São José';
     const qtdPeixes = Number.parseFloat(this.qtdPeixesInput.value) || 0;
     const diasPorFase = Number.parseInt(this.tamanhoSemanaInput.value, 10) || 7;
+    const mortalidadePct = Number.parseFloat(this.mortalidadePctInput.value) || 0;
+    const pesoSacoKg = Number.parseFloat(this.pesoSacoKgInput.value) || 25;
+    const precoVendaKg = Number.parseFloat(this.precoVendaKgInput.value) || 0;
+    const custoAlevinos = Number.parseFloat(this.custoAlevinosInput.value) || 0;
+    const outrosCustos = Number.parseFloat(this.outrosCustosInput.value) || 0;
 
     const periodos = [...this.containerPeriodosForm.querySelectorAll('.period-card')].map((card) => {
       const nome = card.querySelector('.nome-periodo').value.trim() || 'Fase sem nome';
@@ -194,6 +216,11 @@ export class FormularioPlanoAlimentarView {
       nomeProjeto,
       qtdPeixes,
       diasPorFase,
+      mortalidadePct,
+      pesoSacoKg,
+      precoVendaKg,
+      custoAlevinos,
+      outrosCustos,
       periodos,
     };
   }

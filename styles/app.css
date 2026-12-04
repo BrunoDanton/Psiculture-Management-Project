@@ -188,6 +188,7 @@ body {
   padding: 1.5rem 2rem 3rem;
   max-width: 1440px;
   width: 100%;
+  min-width: 0;
   margin: 0 auto;
 }
 
@@ -220,11 +221,25 @@ body {
   gap: 0.55rem;
 }
 
+.select-pill {
+  padding: 0.52rem 0.9rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--outline-variant);
+  background-color: var(--surface-container-lowest);
+  color: var(--on-surface);
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 /* Tab Panels */
 .tab-page {
   display: none;
   flex-direction: column;
   gap: 1.2rem;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .tab-page.active {
@@ -254,6 +269,8 @@ body {
   border-radius: var(--radius-lg);
   padding: 1.2rem 1.3rem;
   box-shadow: 0 4px 18px rgb(0 0 0 / 4%);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .card-header {

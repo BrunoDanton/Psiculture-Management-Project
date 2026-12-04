@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 import { PeriodoFactory, ProgramaAlimentarCalculator } from '../src/domain/calculator.js';
 import { FormulasAlimentares } from '../src/domain/formulas.js';
-import { criarPlanoExemplo } from '../src/domain/presets.js';
+import { criarPlanoExemplo, PRESETS_ESPECIES } from '../src/domain/presets.js';
 import { ProgramaStorage } from '../src/storage/programStorage.js';
+import { gerarCsvRelatorio, gerarResumoWhatsApp } from '../src/ui/exportUtils.js';
 
 describe('ProgramaAlimentarCalculator', () => {
   test('calcula todas as fases do modelo padrão com soma percentual igual a 100%', () => {
@@ -96,5 +97,56 @@ describe('ProgramaStorage', () => {
 
     storage.limpar();
     expect(storage.carregar()).toBeNull();
+  });
+});
+
+describe('Mortalidade, ROI, Sacos, Presets e Exportações', () => {
+  test('aplica mortalidade progressiva, calcula sacos de 25 kg e ROI financeiro', () => {
+    const exemplo = criarPlanoExemplo('tilapia');
+    const calc = new ProgramaAlimentarCalculator();
+
+    const semMortalidade = calc.calcular(exemplo.periodos, exemplo.qtdPeixes, { mortalidadePct: 0 });
+    const comMortalidade = calc.calcular(exemplo.periodos, exemplo.qtdPeixes, { mortalidadePct: 10 });
+
+    const resumoSem = calc.resumir(semMortalidade);
+    const resumoCom = calc.resumir(comMortalidade, {
+      precoVendaKg: 9.5,
+      custoAlevinos: 2500,
+      outrosCustos: 3500,
+      pesoSacoKg: 25,
+    });
+
+    expect(resumoCom.peixesFinais).toBe(9000);
+    expect(resumoCom.consumoTotalKg).toBeLessThan(resumoSem.consumoTotalKg);
+    expect(resumoCom.totalSacos).toBeGreaterThan(0);
+    expect(resumoCom.previsaoSacos.length).toBeGreaterThan(0);
+    expect(resumoCom.financeiro.receitaBruta).toBeGreaterThan(0);
+    expect(resumoCom.financeiro.pontoEquilibrioKg).toBeGreaterThan(0);
+  });
+
+  test('carrega presets de todas as espécies e gera resumo WhatsApp e CSV', () => {
+    const calc = new ProgramaAlimentarCalculator();
+    for (const id of Object.keys(PRESETS_ESPECIES)) {
+      const plano = criarPlanoExemplo(id);
+      const periodos = calc.calcular(plano.periodos, plano.qtdPeixes, {
+        mortalidadePct: plano.mortalidadePct,
+      });
+      const resumo = calc.resumir(periodos, plano);
+      expect(resumo.totalSemanas).toBeGreaterThan(0);
+      expect(resumo.totalSacos).toBeGreaterThan(0);
+    }
+
+    const til = criarPlanoExemplo('tilapia');
+    const per = calc.calcular(til.periodos, til.qtdPeixes, { mortalidadePct: til.mortalidadePct });
+    const res = calc.resumir(per, til);
+
+    const wpp = gerarResumoWhatsApp(til, per, res);
+    expect(wpp).toContain('Plano Alimentar');
+    expect(wpp).toContain('Viabilidade Financeira (ROI)');
+    expect(wpp).toContain('sacos');
+
+    const csv = gerarCsvRelatorio(per);
+    expect(csv.startsWith('\uFEFF')).toBe(true);
+    expect(csv).toContain('Fase;Semana;Peixes Vivos');
   });
 });

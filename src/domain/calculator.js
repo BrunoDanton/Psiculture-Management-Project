@@ -18,6 +18,7 @@ export class PeriodoFactory {
       },
       diasDaFase: dadosDaFase.dias ?? null,
       semanaDeCriacao: indice + 1,
+      peixesVivosSemana: null,
       tratos: {
         tratoDiário: dadosDaFase.tratoDiario ?? null,
         QtdTratosPorDia: dadosDaFase.tratosPorDia ?? null,
@@ -85,7 +86,8 @@ export class PeriodoFactory {
 }
 
 /**
- * Serviço de domínio responsável por calcular toda a projeção do programa alimentar.
+ * Serviço de domínio responsável por calcular toda a projeção do programa alimentar,
+ * incluindo mortalidade progressiva, compras em sacos e viabilidade financeira (ROI).
  */
 export class ProgramaAlimentarCalculator {
   constructor(formulas = FormulasAlimentares, periodoFactory = new PeriodoFactory()) {
@@ -93,19 +95,38 @@ export class ProgramaAlimentarCalculator {
     this.periodoFactory = periodoFactory;
   }
 
-  calcular(listaPeriodos, qtdPeixes) {
+  calcular(listaPeriodos, qtdPeixes, opcoes = {}) {
+    const mortalidadePct = Math.max(0, Math.min(95, Number(opcoes.mortalidadePct) || 0));
     const estruturaInicial = this.periodoFactory.criarPeriodos(listaPeriodos);
-    const periodosCalculados = this.calcularPeriodos(estruturaInicial, qtdPeixes);
+    const totalSemanas = estruturaInicial.reduce((acc, p) => acc + p.fases.length, 0);
+    const periodosCalculados = this.calcularPeriodos(
+      estruturaInicial,
+      qtdPeixes,
+      mortalidadePct,
+      totalSemanas
+    );
     const periodosComPreco = this.adicionarCustoTotalDoPeriodo(periodosCalculados);
     return this.adicionarPercentuais(periodosComPreco);
   }
 
-  calcularPeriodos(periodosIncompletos, qtdPeixes) {
+  calcularPeixesVivosNaSemana(qtdInicial, mortalidadePct, semana, totalSemanas) {
+    if (!mortalidadePct || totalSemanas <= 0) return qtdInicial;
+    const fracaoPerda = (mortalidadePct / 100) * (semana / totalSemanas);
+    return Math.max(0, Math.round(qtdInicial * (1 - fracaoPerda)));
+  }
+
+  calcularPeriodos(periodosIncompletos, qtdPeixes, mortalidadePct = 0, totalSemanas = 0) {
     return periodosIncompletos.reduce(
       (acumuladorGeral, periodoAtual) => {
         const resultadoFases = periodoAtual.fases.reduce(
           (acumuladorFase, faseAtual) => {
-            const novaFaseCompleta = this.calcularFase(faseAtual, qtdPeixes, acumuladorFase);
+            const peixesVivos = this.calcularPeixesVivosNaSemana(
+              qtdPeixes,
+              mortalidadePct,
+              faseAtual.semanaDeCriacao,
+              totalSemanas
+            );
+            const novaFaseCompleta = this.calcularFase(faseAtual, peixesVivos, acumuladorFase);
             return {
               fasesCompletas: [...acumuladorFase.fasesCompletas, novaFaseCompleta],
               ultimoConsumoAcumulado: novaFaseCompleta.consumoDeRação.semanalProjetadoAcumulado,
@@ -183,6 +204,7 @@ export class ProgramaAlimentarCalculator {
 
     return {
       ...faseAtual,
+      peixesVivosSemana: qtdPeixes,
       raçãoDiariaQtdPeixes: racaoQtd,
       // Regra preservada do fluxo original (divide por tratoDiário; ver docs/architecture.md).
       raçãoDiariaPorTrato: this.formulas.racaoDiariaPorTrato(racaoQtd)(
@@ -263,10 +285,44 @@ export class ProgramaAlimentarCalculator {
   }
 
   /**
-   * Consolida KPIs executivos e séries prontas para os gráficos do dashboard.
+   * Agrupa o consumo total de ração por produto + granulometria e calcula
+   * a previsão de compra em sacos (padrão 25 kg).
    */
-  resumir(periodosCalculados) {
+  calcularPrevisaoSacos(periodosCalculados, pesoSacoKg = 25) {
+    const sacoKg = Math.max(1, Number(pesoSacoKg) || 25);
+    const mapa = new Map();
+
+    periodosCalculados.forEach((p) => {
+      p.fases.forEach((f) => {
+        const desc = (f.produtoRacao.descrição || 'Ração padrão').trim();
+        const gran = (f.produtoRacao.granulometria || '—').trim();
+        const chave = `${desc}__${gran}`;
+        const atual = mapa.get(chave) || {
+          descricao: desc,
+          granulometria: gran,
+          consumoKg: 0,
+          custoTotal: 0,
+        };
+        atual.consumoKg += f.consumoDeRação.semanalProjetado || 0;
+        atual.custoTotal += f.custo.custoProjetadoDaRação || 0;
+        mapa.set(chave, atual);
+      });
+    });
+
+    return [...mapa.values()].map((item) => ({
+      ...item,
+      sacos: Math.ceil(item.consumoKg / sacoKg),
+      pesoSacoKg: sacoKg,
+    }));
+  }
+
+  /**
+   * Consolida KPIs executivos, previsão de compras em sacos, viabilidade financeira (ROI)
+   * e séries prontas para os gráficos do dashboard.
+   */
+  resumir(periodosCalculados, financeiro = {}) {
     const todasFases = periodosCalculados.flatMap((p) => p.fases);
+    const primeiraFase = todasFases[0];
     const ultimaFase = todasFases.at(-1);
 
     const totalSemanas = todasFases.length;
@@ -274,16 +330,38 @@ export class ProgramaAlimentarCalculator {
     const consumoTotalKg = ultimaFase?.consumoDeRação.semanalProjetadoAcumulado ?? 0;
     const biomassaTotalKg = ultimaFase?.ganhoBiomassa.acumuladaSemanaKg ?? 0;
     const pesoFinalGramas = ultimaFase?.peso.ate ?? 0;
-    const custoTotalReais = periodosCalculados.reduce(
+    const peixesFinais = ultimaFase?.peixesVivosSemana ?? 0;
+    const biomassaFinalDespescaKg = (peixesFinais * pesoFinalGramas) / 1000;
+
+    const custoRacaoTotal = periodosCalculados.reduce(
       (acc, p) => acc + this.calcularCustoDoPeriodo(p),
       0
     );
     const conversaoGlobal = biomassaTotalKg > 0 ? consumoTotalKg / biomassaTotalKg : 0;
-    const custoPorKgPeixe = biomassaTotalKg > 0 ? custoTotalReais / biomassaTotalKg : 0;
+    const custoPorKgPeixe = biomassaTotalKg > 0 ? custoRacaoTotal / biomassaTotalKg : 0;
+
+    // Viabilidade Financeira (ROI)
+    const precoVendaKg = Math.max(0, Number(financeiro.precoVendaKg) || 0);
+    const custoAlevinos = Math.max(0, Number(financeiro.custoAlevinos) || 0);
+    const outrosCustos = Math.max(0, Number(financeiro.outrosCustos) || 0);
+    const pesoSacoKg = Math.max(1, Number(financeiro.pesoSacoKg) || 25);
+
+    const biomassaComercialKg =
+      biomassaFinalDespescaKg > 0 ? biomassaFinalDespescaKg : biomassaTotalKg;
+    const custoProducaoTotal = custoRacaoTotal + custoAlevinos + outrosCustos;
+    const receitaBruta = biomassaComercialKg * precoVendaKg;
+    const lucroLiquido = receitaBruta - custoProducaoTotal;
+    const margemLiquidaPct = receitaBruta > 0 ? (lucroLiquido / receitaBruta) * 100 : 0;
+    const roiPct = custoProducaoTotal > 0 ? (lucroLiquido / custoProducaoTotal) * 100 : 0;
+    const pontoEquilibrioKg =
+      biomassaComercialKg > 0 ? custoProducaoTotal / biomassaComercialKg : 0;
+
+    const previsaoSacos = this.calcularPrevisaoSacos(periodosCalculados, pesoSacoKg);
+    const totalSacos = previsaoSacos.reduce((acc, s) => acc + s.sacos, 0);
 
     const custosPorPeriodo = periodosCalculados.map((p) => {
       const custo = this.calcularCustoDoPeriodo(p);
-      const percentual = custoTotalReais > 0 ? (custo / custoTotalReais) * 100 : 0;
+      const percentual = custoRacaoTotal > 0 ? (custo / custoRacaoTotal) * 100 : 0;
       return {
         nome: p.nomePeríodo,
         custo,
@@ -304,12 +382,30 @@ export class ProgramaAlimentarCalculator {
       totalDias,
       consumoTotalKg,
       biomassaTotalKg,
+      biomassaFinalDespescaKg,
+      pesoInicialGramas: primeiraFase?.peso.de ?? 0,
       pesoFinalGramas,
-      custoTotalReais,
+      peixesFinais,
+      custoTotalReais: custoRacaoTotal,
       conversaoGlobal,
       custoPorKgPeixe,
       custosPorPeriodo,
       serieSemanal,
+      previsaoSacos,
+      totalSacos,
+      pesoSacoKg,
+      financeiro: {
+        precoVendaKg,
+        custoAlevinos,
+        outrosCustos,
+        custoRacaoTotal,
+        custoProducaoTotal,
+        receitaBruta,
+        lucroLiquido,
+        margemLiquidaPct,
+        roiPct,
+        pontoEquilibrioKg,
+      },
     };
   }
 }

@@ -1,5 +1,5 @@
 /**
- * Persistência local (localStorage) + exportação/importação de backup JSON.
+ * Persistência local (localStorage) + validação de schema JSON.
  */
 export class ProgramaStorage {
   constructor(chave = 'dadosPiscicultura', storage = globalThis.localStorage) {
@@ -29,6 +29,11 @@ export class ProgramaStorage {
         nomeProjeto: dados.nomeProjeto || 'Cantinho São José',
         qtdPeixes: dados.qtdPeixes,
         diasPorFase: dados.diasPorFase,
+        mortalidadePct: Number(dados.mortalidadePct) || 0,
+        precoVendaKg: Number(dados.precoVendaKg) || 0,
+        custoAlevinos: Number(dados.custoAlevinos) || 0,
+        outrosCustos: Number(dados.outrosCustos) || 0,
+        pesoSacoKg: Number(dados.pesoSacoKg) || 25,
         periodos: dados.periodos,
       })
     );
