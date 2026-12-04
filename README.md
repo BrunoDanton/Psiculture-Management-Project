@@ -1,47 +1,52 @@
 # Plano Alimentar Piscicultura
 
-**Aplicação Web (PWA) offline-first para cálculo, projeção por fases e exportação em PDF de planos alimentares na piscicultura.**
+**Plataforma Web (PWA) offline-first para planejamento alimentar, projeção zootécnica, gráficos de biomassa/custos e exportação executiva em PDF na piscicultura.**
 
-Ferramenta desenvolvida em **HTML5, CSS3 e JavaScript modular (SOLID)** que calcula biomassa, consumo diário de ração, tratos por dia e projeções semanais/por fase de cultivo, com persistência local e suporte a instalação como Progressive Web App.
+Refatorada com base na arquitetura e no design system da plataforma web do **DietIA** (**Material Design 3**, modo claro/escuro com 4 paletas dinâmicas, ES Modules desacoplados, auto-save local, gráficos SVG nativos e CI automatizado com Bun).
 
 > [!IMPORTANT]
-> **Parâmetros do projeto:**
-> - **Tipo:** Progressive Web App (`manifest.json` + `service-worker.js`) com funcionamento offline.
-> - **Histórico técnico:** Refatoração estrutural seguindo princípios SOLID documentada em [README_REFATORACAO.md](README_REFATORACAO.md).
+> **Documentação Técnica:**
+> - **Arquitetura & ADRs:** [docs/architecture.md](docs/architecture.md)
+> - **PWA Offline:** `manifest.json` + `service-worker.js` (`piscicultura-cache-v3`) com exportação de PDF 100% offline via `@media print` e backup/restauração em JSON.
 
 ---
 
 ## Módulos e Funcionalidades
 
-| Código | Módulo / Classe | Escopo Resumido |
-| :--- | :--- | :--- |
-| **M01** | **Fórmulas Alimentares (`FormulasAlimentares`)** | Regras puras de cálculo zootécnico (biomassa, taxa de arraçoamento, ração diária e por trato). |
-| **M02** | **Motor de Projeção (`PeriodoFactory` · `ProgramaAlimentarCalculator`)** | Construção de fases/períodos de cultivo, dias por semana e consolidação do programa alimentar completo. |
-| **M03** | **Interface & Relatórios (`FormularioPlanoAlimentarView` · `RelatorioRenderer`)** | Formulário dinâmico de entrada de parâmetros e renderização estruturada das tabelas de projeção. |
-| **M04** | **Persistência & Exportação (`ProgramaStorage` · `PdfExporter`)** | Salvamento automático em `localStorage` (incluindo `diasPorFase`) e geração de relatório formatado para impressão/PDF (`pdf-styles.css`). |
-| **M05** | **PWA & Orquestração (`ServiceWorkerManager` · `PlanoAlimentarApp`)** | Registro do Service Worker para cache offline e coordenação geral da aplicação. |
+| Código | Módulo | Arquivos | Escopo Resumido |
+| :--- | :--- | :--- | :--- |
+| **M01** | **Domínio Zootécnico** | `src/domain/formulas.js` · `calculator.js` · `presets.js` | Fórmulas puras (biomassa, consumo, conversão alimentar e custos), fábrica de períodos/fases, sumarização de KPIs e modelo pronto (*Cantinho São José*). |
+| **M02** | **Planejamento Interativo** | `src/ui/formView.js` | Editor de parâmetros do lote e fases de cultivo em cards expansíveis, duplicação inteligente da última semana e auto-save com debounce. |
+| **M03** | **Relatório & Gráficos SVG** | `src/ui/reportView.js` · `pdfExporter.js` | Grid de 4 KPIs executivos, gráfico de custo por fase, gráfico SVG semanal (consumo vs. biomassa), tabelas completas por fase e impressão/PDF offline. |
+| **M04** | **Design System MD3 & Temas** | `styles/theme.css` · `app.css` · `dashboard.css` · `src/ui/theme.js` | Rail lateral no desktop + barra inferior no mobile, modo claro/escuro e 4 paletas selecionáveis (**Oceano**, **Sálvia**, **Aveia & Âmbar**, **Grafite**). |
+| **M05** | **Persistência & PWA** | `src/storage/programStorage.js` · `src/pwa/serviceWorker.js` | `localStorage` com validação de schema, exportação/importação de backup JSON e cache offline via Service Worker. |
 
 ---
 
 ## Stack Tecnológica
 
-- **Frontend:** **HTML5 + CSS3 + JavaScript (ES6+)** sem dependências pesadas de runtime
-- **PWA & Offline:** **Web App Manifest (`manifest.json`) + Service Worker (`service-worker.js`) + `localStorage`**
-- **Exportação:** **CSS Print / PDF (`pdf-styles.css`)**
+- **Frontend:** **HTML5 + CSS3 (Material Design 3 Tokens) + JavaScript (ES Modules nativos, zero dependências de runtime)**
+- **Gráficos & PDF:** **SVG nativo + CSS Print (`styles/pdf-styles.css`)**
+- **PWA & Dados:** **Web App Manifest + Service Worker + `localStorage` + Backup JSON**
+- **Qualidade & CI:** **Bun (`bun test`) + Stylelint + GitHub Actions**
 
 ---
 
 ## Como Executar
 
-### Pré-requisitos
-- Qualquer servidor HTTP estático local (ex.: extensão **Live Server** no VS Code, `npx serve` ou `python -m http.server`).
-
-### Passo a passo
+### 1. Abrir a aplicação localmente
 ```bash
-# Exemplo com Python na raiz do repositório
+# Na raiz do repositório (qualquer servidor estático HTTP)
 python -m http.server 8080
 ```
-Acesse `http://localhost:8080/ProgramaAlimentar.html` no navegador. *(Servir via HTTP é necessário para o registro correto do Service Worker e recursos PWA.)*
+Acesse `http://localhost:8080/` no navegador. *(Servir via HTTP é necessário para ES Modules e registro do Service Worker.)*
+
+### 2. Testes e Validação de CI
+```bash
+bun install          # Instala Stylelint para validação de CSS
+bun run lint:css     # Lint de todos os arquivos em styles/
+bun test             # Testes unitários (fórmulas, calculadora, storage e integridade PWA)
+```
 
 ---
 
@@ -49,13 +54,20 @@ Acesse `http://localhost:8080/ProgramaAlimentar.html` no navegador. *(Servir via
 
 ```text
 Projeto-De-Gestao-de-Piscicultura/
-├── ícones/                    # Ícones PWA (192x192 e 512x512)
-├── ProgramaAlimentar.html     # Interface principal da aplicação
-├── ProgramaAlimentar.css      # Estilos da interface web
-├── pdf-styles.css             # Estilos dedicados para impressão/PDF
-├── ProgramaAlimentar.js       # Lógica modular (fórmulas, calculadora, storage, UI e PDF)
+├── .github/workflows/ci.yml   # Pipeline CI (Stylelint + bun test)
+├── docs/architecture.md       # Arquitetura modular e ADRs
+├── src/
+│   ├── domain/                # formulas.js, calculator.js, presets.js
+│   ├── storage/               # programStorage.js
+│   ├── ui/                    # dom.js, theme.js, formView.js, reportView.js, pdfExporter.js
+│   ├── pwa/                   # serviceWorker.js
+│   └── app.js                 # Orquestrador da aplicação
+├── styles/                    # theme.css, app.css, dashboard.css, pdf-styles.css
+├── tests/                     # formulas.test.js, calculator.test.js, assets.test.js
+├── icons/                     # Ícones PWA (192x192 e 512x512)
+├── index.html                 # Entrypoint principal
+├── ProgramaAlimentar.html     # Redirecionamento compatível para ./index.html
 ├── manifest.json              # Manifesto PWA
-├── service-worker.js          # Cache offline de assets estáticos
-├── README_REFATORACAO.md      # Notas da refatoração SOLID
-└── README.md                  # Visão geral do projeto
+├── service-worker.js          # Cache offline v3
+└── package.json               # Scripts Bun e Stylelint
 ```

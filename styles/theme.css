@@ -1,0 +1,271 @@
+/* ==========================================================================
+   Piscicultura Design System — Material Design 3 Tokens (DietIA Web Standard)
+   Paletas suportadas via [data-palette]:
+   - ocean (padrão): Azul Oceano & Turquesa
+   - salvia: Verde Sálvia & Musgo
+   - amber: Aveia Dourada & Âmbar (DietIA)
+   - slate: Grafite & Aço
+   ========================================================================== */
+
+:root {
+  color-scheme: light dark;
+
+  --spacing-2xs: 0.25rem;
+  --spacing-xs: 0.5rem;
+  --spacing-sm: 0.75rem;
+  --spacing-md: 1rem;
+  --spacing-lg: 1.5rem;
+  --spacing-xl: 2rem;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
+  --radius-pill: 9999px;
+  --font-sans: "Inter", system-ui, -apple-system, blinkmacsystemfont, "Segoe UI", roboto, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", "Source Code Pro", menlo, consolas, monospace;
+}
+
+/* ---------- Palette: Ocean (Default) ---------- */
+:root,
+html.light,
+html[data-palette="ocean"].light {
+  color-scheme: light;
+
+  --surface-menu: #dce9f5;
+  --on-surface-menu: #0c2338;
+  --primary: #0b6399;
+  --on-primary: #f5fbff;
+  --primary-container: #cde8fa;
+  --on-primary-container: #062840;
+  --secondary: #0f7b82;
+  --on-secondary: #f2fcfc;
+  --secondary-container: #cef0f2;
+  --on-secondary-container: #073336;
+  --tertiary: #2b5f8a;
+  --background: #eef5fb;
+  --on-background: #0d1f30;
+  --surface: #e4eff8;
+  --on-surface: #0d1f30;
+  --on-surface-variant: #3f5a73;
+  --outline: #6c8aa6;
+  --outline-variant: #bfd4e6;
+  --surface-container-lowest: #fff;
+  --surface-container-low: #f7fbff;
+  --surface-container: #e8f2fa;
+  --surface-container-high: #ddeaf5;
+  --error: #b3261e;
+  --on-error: #fff;
+  --error-container: #f9dedc;
+  --on-error-container: #410e0b;
+  --chart-c1: #0b6399;
+  --chart-c2: #0f7b82;
+  --chart-c3: #3b82c4;
+  --chart-c4: #5a6fd6;
+}
+
+html.dark,
+html[data-palette="ocean"].dark {
+  color-scheme: dark;
+
+  --surface-menu: #0b1622;
+  --on-surface-menu: #e1eef9;
+  --primary: #6ec4fa;
+  --on-primary: #03263d;
+  --primary-container: #0b4166;
+  --on-primary-container: #d1ecff;
+  --secondary: #5fd2d9;
+  --on-secondary: #032e31;
+  --secondary-container: #0c484d;
+  --on-secondary-container: #cef6f8;
+  --tertiary: #94b8db;
+  --background: #0f1c29;
+  --on-background: #e4effa;
+  --surface: #152536;
+  --on-surface: #e4effa;
+  --on-surface-variant: #9db6cc;
+  --outline: #55728c;
+  --outline-variant: #253b52;
+  --surface-container-lowest: #0a141e;
+  --surface-container-low: #152536;
+  --surface-container: #1b2f44;
+  --surface-container-high: #233a52;
+  --error: #f28b82;
+  --on-error: #4a0e0a;
+  --error-container: #631914;
+  --on-error-container: #fce8e6;
+  --chart-c1: #6ec4fa;
+  --chart-c2: #5fd2d9;
+  --chart-c3: #8ba6f7;
+  --chart-c4: #a7c7e7;
+}
+
+/* ---------- Palette: Salvia ---------- */
+html[data-palette="salvia"].light {
+  --surface-menu: #d8eadf;
+  --on-surface-menu: #10291b;
+  --primary: #216e43;
+  --on-primary: #f4fff8;
+  --primary-container: #c7ecd6;
+  --on-primary-container: #0a2e1a;
+  --secondary: #3b6951;
+  --on-secondary: #f4fff8;
+  --secondary-container: #d7ecdf;
+  --on-secondary-container: #122e1f;
+  --background: #edf6f0;
+  --on-background: #12241a;
+  --surface: #e1efe6;
+  --on-surface: #12241a;
+  --on-surface-variant: #446150;
+  --outline: #6c8f7a;
+  --outline-variant: #bed6c7;
+  --surface-container-lowest: #fff;
+  --surface-container-low: #f7fcf9;
+  --surface-container: #e6f2ea;
+  --surface-container-high: #dcebe1;
+  --chart-c1: #216e43;
+  --chart-c2: #2d8a6d;
+  --chart-c3: #5ca365;
+  --chart-c4: #3f7a8a;
+}
+
+html[data-palette="salvia"].dark {
+  --surface-menu: #0c1a12;
+  --on-surface-menu: #e0f2e7;
+  --primary: #7cd9a2;
+  --on-primary: #062e18;
+  --primary-container: #134a2b;
+  --on-primary-container: #c9f5db;
+  --secondary: #98cfb0;
+  --on-secondary: #0b2b1a;
+  --secondary-container: #1e4230;
+  --on-secondary-container: #d8f2e3;
+  --background: #102017;
+  --on-background: #e2f2e8;
+  --surface: #172b20;
+  --on-surface: #e2f2e8;
+  --on-surface-variant: #9abaa7;
+  --outline: #557864;
+  --outline-variant: #254031;
+  --surface-container-lowest: #0a160f;
+  --surface-container-low: #172b20;
+  --surface-container: #1e3628;
+  --surface-container-high: #264232;
+  --chart-c1: #7cd9a2;
+  --chart-c2: #6cd4c1;
+  --chart-c3: #a3d977;
+  --chart-c4: #7ab8d9;
+}
+
+/* ---------- Palette: Amber (DietIA Signature) ---------- */
+html[data-palette="amber"].light {
+  --surface-menu: #ebd598;
+  --on-surface-menu: #291f06;
+  --primary: #996b10;
+  --on-primary: #fffbf0;
+  --primary-container: #f2df9e;
+  --on-primary-container: #2e1f00;
+  --secondary: #b58318;
+  --on-secondary: #fffbf0;
+  --secondary-container: #f5e4aa;
+  --on-secondary-container: #302100;
+  --background: #f6e9c1;
+  --on-background: #261c05;
+  --surface: #efe0b1;
+  --on-surface: #261c05;
+  --on-surface-variant: #5c4614;
+  --outline: #9e8138;
+  --outline-variant: #cfb56d;
+  --surface-container-lowest: #fffaf0;
+  --surface-container-low: #fcf5de;
+  --surface-container: #efe0b1;
+  --surface-container-high: #e8d7a2;
+  --chart-c1: #996b10;
+  --chart-c2: #c48b1b;
+  --chart-c3: #7d5a14;
+  --chart-c4: #b0732a;
+}
+
+html[data-palette="amber"].dark {
+  --surface-menu: #141005;
+  --on-surface-menu: #f7ebd2;
+  --primary: #f0be4f;
+  --on-primary: #2b1d00;
+  --primary-container: #543b06;
+  --on-primary-container: #fce5ab;
+  --secondary: #deb04b;
+  --on-secondary: #291c00;
+  --secondary-container: #473307;
+  --on-secondary-container: #f7dfa6;
+  --background: #1c1608;
+  --on-background: #f7ebd2;
+  --surface: #261e0c;
+  --on-surface: #f7ebd2;
+  --on-surface-variant: #ccb88a;
+  --outline: #856c32;
+  --outline-variant: #4f3f1b;
+  --surface-container-lowest: #141005;
+  --surface-container-low: #261e0c;
+  --surface-container: #302610;
+  --surface-container-high: #3b2f15;
+  --chart-c1: #f0be4f;
+  --chart-c2: #deb04b;
+  --chart-c3: #c9a24d;
+  --chart-c4: #e89b48;
+}
+
+/* ---------- Palette: Slate ---------- */
+html[data-palette="slate"].light {
+  --surface-menu: #e2e6ec;
+  --on-surface-menu: #151b24;
+  --primary: #3b5578;
+  --on-primary: #f7faff;
+  --primary-container: #d4e0f0;
+  --on-primary-container: #102138;
+  --secondary: #53657d;
+  --on-secondary: #f7faff;
+  --secondary-container: #dfe6f0;
+  --on-secondary-container: #1b2738;
+  --background: #f1f4f8;
+  --on-background: #151b24;
+  --surface: #e7ecf2;
+  --on-surface: #151b24;
+  --on-surface-variant: #4b5a6e;
+  --outline: #79899e;
+  --outline-variant: #c7d1de;
+  --surface-container-lowest: #fff;
+  --surface-container-low: #f9fbfd;
+  --surface-container: #ebeff5;
+  --surface-container-high: #e1e6ee;
+  --chart-c1: #3b5578;
+  --chart-c2: #5b789e;
+  --chart-c3: #6c86a8;
+  --chart-c4: #476c7a;
+}
+
+html[data-palette="slate"].dark {
+  --surface-menu: #10141a;
+  --on-surface-menu: #e5ebf3;
+  --primary: #93b4e0;
+  --on-primary: #0f2138;
+  --primary-container: #263c59;
+  --on-primary-container: #d9e7fa;
+  --secondary: #a8b9d0;
+  --on-secondary: #172333;
+  --secondary-container: #314054;
+  --on-secondary-container: #e2eaf5;
+  --background: #141921;
+  --on-background: #e5ebf3;
+  --surface: #1b222c;
+  --on-surface: #e5ebf3;
+  --on-surface-variant: #a2b0c2;
+  --outline: #5f6f85;
+  --outline-variant: #2d3745;
+  --surface-container-lowest: #0e1218;
+  --surface-container-low: #1b222c;
+  --surface-container: #222b38;
+  --surface-container-high: #2b3645;
+  --chart-c1: #93b4e0;
+  --chart-c2: #7fa7c9;
+  --chart-c3: #a8b9d0;
+  --chart-c4: #7ab8bf;
+}

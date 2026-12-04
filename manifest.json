@@ -1,22 +1,22 @@
 {
-    "name": "Plano Alimentar Piscicultura",
-    "short_name": "Piscicultura",
-    "description": "Uma ferramenta para calcular e projetar o plano alimentar na piscicultura.",
-    "start_url": "./ProgramaAlimentar.html",
-    "scope": "./",
-    "display": "standalone",
-    "background_color": "#ffffff",
-    "theme_color": "#0056b3",
-    "icons": [
-        {
-            "src": "ícones/ícone-192.png",
-            "type": "image/png",
-            "sizes": "192x192"
-        },
-        {
-            "src": "ícones/ícone-512.jpg",
-            "type": "image/jpeg",
-            "sizes": "512x512"
-        }
-    ]
+  "name": "Plano Alimentar Piscicultura",
+  "short_name": "Piscicultura",
+  "description": "Plataforma Web (PWA) para planejamento alimentar, projeção de biomassa e custos na piscicultura.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eef5fb",
+  "theme_color": "#0b6399",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "icons/icon-512.jpg",
+      "type": "image/jpeg",
+      "sizes": "512x512"
+    }
+  ]
 }

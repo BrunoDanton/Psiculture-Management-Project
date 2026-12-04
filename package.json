@@ -1,0 +1,16 @@
+{
+  "name": "plano-alimentar-piscicultura",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Plataforma Web (PWA) modular para planejamento alimentar e projeção zootécnica na piscicultura",
+  "scripts": {
+    "test": "bun test",
+    "lint:css": "bunx stylelint \"styles/**/*.css\"",
+    "ci": "bun run lint:css && bun test"
+  },
+  "devDependencies": {
+    "stylelint": "^16.19.1",
+    "stylelint-config-standard": "^38.0.0"
+  }
+}

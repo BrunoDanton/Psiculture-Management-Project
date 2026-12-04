@@ -1,0 +1,65 @@
+/* ==========================================================================
+   Estilos Executivos de Impressão / Exportação PDF
+   ========================================================================== */
+
+@media print {
+  body {
+    background: #fff !important;
+    color: #111827 !important;
+    font-size: 10pt;
+  }
+
+  .ambient-orbs,
+  .nav-rail,
+  .bottom-nav,
+  .header-actions,
+  .toast-stack,
+  #tab-editor,
+  #tab-settings,
+  .no-print {
+    display: none !important;
+  }
+
+  .app-shell {
+    display: block !important;
+  }
+
+  .main-content {
+    padding: 0 !important;
+    max-width: none !important;
+  }
+
+  #tab-report {
+    display: flex !important;
+  }
+
+  .md-card,
+  .kpi-card {
+    background: #fff !important;
+    border: 1px solid #d1d5db !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+
+  .table-wrap {
+    overflow: visible !important;
+    border: 1px solid #d1d5db !important;
+  }
+
+  .data-table th {
+    background: #0b6399 !important;
+    color: #fff !important;
+    position: static !important;
+    font-size: 7.5pt;
+    padding: 4px 5px;
+  }
+
+  .data-table td {
+    font-size: 7.5pt;
+    padding: 4px 5px;
+  }
+
+  .page-break {
+    break-before: page;
+  }
+}
