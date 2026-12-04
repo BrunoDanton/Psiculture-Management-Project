@@ -56,10 +56,12 @@ export class ThemeManager {
     root.classList.add(modo);
     this.storage?.setItem(KEY_MODE, modo);
 
+    const texto = modo === 'dark' ? 'Modo Claro' : 'Modo Escuro';
     const btnLabel = document.getElementById('theme-mode-label');
-    if (btnLabel) {
-      btnLabel.textContent = modo === 'dark' ? 'Modo Claro' : 'Modo Escuro';
-    }
+    if (btnLabel) btnLabel.textContent = texto;
+    document.querySelectorAll('[data-theme-label]').forEach((el) => {
+      el.textContent = texto;
+    });
   }
 
   alternarModo() {

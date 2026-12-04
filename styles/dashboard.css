@@ -123,6 +123,109 @@
   align-items: center;
 }
 
+.phase-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.phase-field-label {
+  display: none;
+  font-size: 0.72rem;
+  font-weight: 650;
+  color: var(--on-surface-variant);
+}
+
+/* Per-Phase KPI Strip & Charts */
+.phase-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin-bottom: 0.95rem;
+}
+
+.phase-kpi-mini {
+  background-color: var(--surface-container);
+  border: 1px solid color-mix(in oklab, var(--outline-variant) 55%, transparent);
+  border-radius: var(--radius-md);
+  padding: 0.62rem 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.14rem;
+}
+
+.phase-kpi-mini span {
+  font-size: 0.7rem;
+  font-weight: 650;
+  color: var(--on-surface-variant);
+}
+
+.phase-kpi-mini strong {
+  font-size: 0.98rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.phase-charts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+  margin-bottom: 1rem;
+}
+
+.phase-chart-box {
+  background-color: var(--surface-container);
+  border: 1px solid color-mix(in oklab, var(--outline-variant) 55%, transparent);
+  border-radius: var(--radius-md);
+  padding: 0.85rem 0.95rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.phase-chart-title {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--on-surface);
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  font-size: 0.73rem;
+  color: var(--on-surface-variant);
+}
+
+.chart-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.chart-legend-dot {
+  width: 0.58rem;
+  height: 0.58rem;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.phase-chart-svg {
+  width: 100%;
+  min-width: 240px;
+  height: 175px;
+  display: block;
+}
+
+.table-scroll-hint {
+  display: none;
+  font-size: 0.72rem;
+  color: var(--on-surface-variant);
+  margin: 0 0 0.4rem;
+}
+
 .period-actions {
   display: flex;
   align-items: center;
@@ -301,11 +404,13 @@
 }
 
 @media (width <= 1100px) {
-  .kpi-grid {
+  .kpi-grid,
+  .phase-kpi-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .charts-grid {
+  .charts-grid,
+  .phase-charts-grid {
     grid-template-columns: 1fr;
   }
 }
@@ -315,12 +420,45 @@
     display: none;
   }
 
+  .phase-field-label {
+    display: block;
+  }
+
   .phase-row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding: 0.65rem;
-    border-radius: var(--radius-sm);
+    gap: 0.6rem;
+    padding: 0.8rem;
+    border-radius: var(--radius-md);
     background-color: var(--surface-container-low);
-    border: 1px solid color-mix(in oklab, var(--outline-variant) 50%, transparent);
+    border: 1px solid color-mix(in oklab, var(--outline-variant) 58%, transparent);
+  }
+
+  .phase-field--wide {
+    grid-column: 1 / -1;
+  }
+
+  .phase-row .btn-remover-fase {
+    grid-column: 1 / -1;
+    width: 100%;
+    height: auto;
+    padding: 0.45rem 0.75rem;
+  }
+
+  .table-scroll-hint {
+    display: block;
+  }
+
+  .data-table th:first-child,
+  .data-table td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background-color: var(--surface-container-low);
+  }
+
+  .data-table th:first-child {
+    background-color: var(--surface-container-high);
+    z-index: 3;
   }
 }
 

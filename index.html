@@ -22,6 +22,26 @@
   </div>
 
   <div class="app-shell">
+    <!-- Mobile Sticky Top Bar (<= 900px) -->
+    <header class="mobile-topbar no-print" aria-label="Barra superior móvel">
+      <div class="mobile-brand">
+        <div class="brand-mark brand-mark--sm" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6.5 12c.94-3.46 4.94-6 8.5-6 3.56 0 6.06 2.54 7 6-.94 3.47-3.44 6-7 6s-7.56-2.53-8.5-6Z" />
+            <path d="M18 12v.5" />
+            <path d="M7 10.67C5.4 9.5 3.6 9 2 9c.5 1.7.5 4.3 0 6 1.6 0 3.4-.5 5-1.67" />
+          </svg>
+        </div>
+        <div>
+          <p class="brand-title">Piscicultura</p>
+          <p class="brand-subtitle" id="mobile-autosave-text">Salvo localmente</p>
+        </div>
+      </div>
+      <button type="button" class="btn btn-tonal btn-sm" data-action="toggle-theme" aria-label="Alternar modo claro ou escuro">
+        <span data-theme-label>Modo Escuro</span>
+      </button>
+    </header>
+
     <!-- Left Navigation Rail -->
     <aside class="nav-rail" aria-label="Navegação principal">
       <div class="brand-header">
@@ -219,12 +239,15 @@
   <!-- Mobile Bottom Navigation -->
   <nav class="bottom-nav no-print" aria-label="Navegação móvel">
     <button type="button" class="nav-item active" data-tab="tab-editor">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z" /></svg>
       <span>Planejamento</span>
     </button>
     <button type="button" class="nav-item" data-tab="tab-report">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" /></svg>
       <span>Relatório</span>
     </button>
     <button type="button" class="nav-item" data-tab="tab-settings">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" /></svg>
       <span>Ajustes</span>
     </button>
   </nav>
@@ -267,13 +290,34 @@
 
   <template id="template-fase">
     <div class="phase-row">
-      <input type="number" name="peso-de" class="peso-de" step="0.1" min="0" placeholder="De (g)" aria-label="Peso inicial em gramas" required />
-      <input type="number" name="peso-ate" class="peso-ate" step="0.1" min="0" placeholder="Até (g)" aria-label="Peso final em gramas" required />
-      <input type="text" name="desc-racao" class="desc-racao" placeholder="Descrição da ração" aria-label="Descrição da ração" required />
-      <input type="text" name="gran-racao" class="gran-racao" placeholder="Ex.: 2,5 mm" aria-label="Granulometria" required />
-      <input type="number" name="preco-racao" class="preco-racao" step="0.01" min="0" placeholder="R$/kg" aria-label="Preço da ração por quilo" required />
-      <input type="number" name="trato-diario" class="trato-diario" step="0.1" min="0.1" placeholder="% P.V." aria-label="Trato diário em percentual do peso vivo" required />
-      <input type="number" name="tratos-dia" class="tratos-dia" min="1" step="1" placeholder="Tratos" aria-label="Quantidade de tratos por dia" required />
+      <div class="phase-field">
+        <span class="phase-field-label">Peso De (g)</span>
+        <input type="number" name="peso-de" class="peso-de" step="0.1" min="0" placeholder="De (g)" aria-label="Peso inicial em gramas" required />
+      </div>
+      <div class="phase-field">
+        <span class="phase-field-label">Peso Até (g)</span>
+        <input type="number" name="peso-ate" class="peso-ate" step="0.1" min="0" placeholder="Até (g)" aria-label="Peso final em gramas" required />
+      </div>
+      <div class="phase-field phase-field--wide">
+        <span class="phase-field-label">Ração (Descrição)</span>
+        <input type="text" name="desc-racao" class="desc-racao" placeholder="Descrição da ração" aria-label="Descrição da ração" required />
+      </div>
+      <div class="phase-field">
+        <span class="phase-field-label">Granulometria</span>
+        <input type="text" name="gran-racao" class="gran-racao" placeholder="Ex.: 2,5 mm" aria-label="Granulometria" required />
+      </div>
+      <div class="phase-field">
+        <span class="phase-field-label">Preço (R$/kg)</span>
+        <input type="number" name="preco-racao" class="preco-racao" step="0.01" min="0" placeholder="R$/kg" aria-label="Preço da ração por quilo" required />
+      </div>
+      <div class="phase-field">
+        <span class="phase-field-label">Trato (% P.V.)</span>
+        <input type="number" name="trato-diario" class="trato-diario" step="0.1" min="0.1" placeholder="% P.V." aria-label="Trato diário em percentual do peso vivo" required />
+      </div>
+      <div class="phase-field">
+        <span class="phase-field-label">Tratos/Dia</span>
+        <input type="number" name="tratos-dia" class="tratos-dia" min="1" step="1" placeholder="Tratos" aria-label="Quantidade de tratos por dia" required />
+      </div>
       <button type="button" class="btn btn-danger-ghost btn-icon btn-remover-fase" title="Remover semana" aria-label="Remover semana">&times;</button>
     </div>
   </template>

@@ -439,9 +439,20 @@ body {
   border-color: color-mix(in oklab, var(--primary) 38%, transparent);
 }
 
-/* Mobile Bottom Nav */
+/* Mobile Top Bar & Bottom Nav */
+.mobile-topbar,
 .bottom-nav {
   display: none;
+}
+
+.brand-mark--sm {
+  width: 1.95rem;
+  height: 1.95rem;
+}
+
+.btn-sm {
+  padding: 0.4rem 0.78rem;
+  font-size: 0.78rem;
 }
 
 @media (width <= 900px) {
@@ -453,8 +464,43 @@ body {
     display: none;
   }
 
+  .mobile-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 35;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.65rem 1rem;
+    background-color: color-mix(in oklab, var(--surface-menu) 92%, transparent);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid color-mix(in oklab, var(--outline-variant) 55%, transparent);
+  }
+
+  .mobile-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-width: 0;
+  }
+
   .main-content {
-    padding: 1rem 1rem 5.2rem;
+    padding: 1rem 0.9rem calc(5.4rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .page-header h1 {
+    font-size: 1.24rem;
+  }
+
+  .md-card {
+    padding: 1rem;
+  }
+
+  .field input,
+  .phase-row input {
+    font-size: 16px;
+    min-height: 2.55rem;
   }
 
   .bottom-nav {
@@ -464,8 +510,9 @@ body {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 0.25rem;
-    padding: 0.45rem 0.6rem;
-    background-color: var(--surface-menu);
+    padding: 0.45rem 0.55rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
+    background-color: color-mix(in oklab, var(--surface-menu) 96%, transparent);
+    backdrop-filter: blur(12px);
     border-top: 1px solid var(--outline-variant);
   }
 
@@ -473,15 +520,26 @@ body {
     flex-direction: column;
     justify-content: center;
     gap: 0.2rem;
-    padding: 0.45rem 0.3rem;
+    min-height: 3.1rem;
+    padding: 0.35rem 0.25rem;
     font-size: 0.72rem;
     text-align: center;
   }
 
   .toast-stack {
-    bottom: 4.8rem;
+    bottom: calc(4.8rem + env(safe-area-inset-bottom, 0px));
     right: 0.75rem;
     left: 0.75rem;
+  }
+}
+
+@media (width <= 480px) {
+  .header-actions {
+    width: 100%;
+  }
+
+  .header-actions .btn {
+    flex: 1 1 auto;
   }
 }
 

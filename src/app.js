@@ -99,6 +99,8 @@ class PlanoAlimentarApp {
   atualizarIndicadorSave(texto) {
     const el = document.getElementById('autosave-status-text');
     if (el) el.textContent = texto;
+    const mobileEl = document.getElementById('mobile-autosave-text');
+    if (mobileEl) mobileEl.textContent = texto;
   }
 
   atualizarRelatorio() {

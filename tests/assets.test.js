@@ -26,12 +26,19 @@ describe('Integridade de Assets & PWA', () => {
     }
   });
 
-  test('index.html carrega todos os estilos MD3 e entrypoint ES module', () => {
+  test('index.html carrega todos os estilos MD3, shell mobile e entrypoint ES module', () => {
     const html = readFileSync(join(ROOT, 'index.html'), 'utf-8');
     expect(html).toContain('./styles/theme.css');
     expect(html).toContain('./styles/app.css');
     expect(html).toContain('./styles/dashboard.css');
     expect(html).toContain('./styles/pdf-styles.css');
+    expect(html).toContain('class="mobile-topbar');
+    expect(html).toContain('class="phase-field-label"');
     expect(html).toContain('type="module" src="./src/app.js"');
+
+    const reportJs = readFileSync(join(ROOT, 'src/ui/reportView.js'), 'utf-8');
+    expect(reportJs).toContain('criarGraficosDaFase');
+    expect(reportJs).toContain('criarGraficoConsumoBiomassaFase');
+    expect(reportJs).toContain('criarGraficoPesoCustoFase');
   });
 });

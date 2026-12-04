@@ -186,9 +186,248 @@ export class RelatorioRenderer {
       );
 
       head.append(titleGroup, badge);
-      card.append(head, this.criarTabelaDoPeriodo(periodo));
+
+      const kpiStrip = this.criarKpisDaFase(periodo);
+      const chartsGrid = this.criarGraficosDaFase(periodo);
+      const hint = Dom.criar('p', 'Deslize a tabela horizontalmente para ver todas as colunas.', 'table-scroll-hint no-print');
+
+      card.append(head, kpiStrip, chartsGrid, hint, this.criarTabelaDoPeriodo(periodo));
       this.tablesContainer.appendChild(card);
     });
+  }
+
+  criarKpisDaFase(periodo) {
+    const strip = Dom.criar('div', '', 'phase-kpi-strip');
+    const consumoFase = periodo.fases.reduce(
+      (acc, f) => acc + (f.consumoDeRação.semanalProjetado || 0),
+      0
+    );
+    const biomassaFase = periodo.fases.reduce(
+      (acc, f) => acc + (f.ganhoBiomassa.projetadaSemanaKg || 0),
+      0
+    );
+    const caFase = biomassaFase > 0 ? consumoFase / biomassaFase : 0;
+    const pesoInicial = periodo.fases[0]?.peso.de ?? 0;
+    const pesoFinal = periodo.fases.at(-1)?.peso.ate ?? 0;
+
+    const itens = [
+      { label: 'Consumo da Fase', val: `${Formatador.numero(consumoFase, 1)} kg` },
+      { label: 'Ganho de Biomassa', val: `${Formatador.numero(biomassaFase, 1)} kg` },
+      { label: 'CA da Fase', val: Formatador.numero(caFase, 2) },
+      { label: 'Faixa de Peso', val: `${Formatador.numero(pesoInicial, 0)}g → ${Formatador.numero(pesoFinal, 0)}g` },
+    ];
+
+    itens.forEach((it) => {
+      const box = Dom.criar('div', '', 'phase-kpi-mini');
+      box.append(Dom.criar('span', it.label), Dom.criar('strong', it.val));
+      strip.appendChild(box);
+    });
+
+    return strip;
+  }
+
+  criarGraficosDaFase(periodo) {
+    const grid = Dom.criar('div', '', 'phase-charts-grid');
+    grid.append(
+      this.criarGraficoConsumoBiomassaFase(periodo),
+      this.criarGraficoPesoCustoFase(periodo)
+    );
+    return grid;
+  }
+
+  criarLegenda(itens) {
+    const leg = Dom.criar('div', '', 'chart-legend');
+    itens.forEach(({ cor, texto }) => {
+      const item = Dom.criar('span', '', 'chart-legend-item');
+      const dot = Dom.criar('span', '', 'chart-legend-dot');
+      dot.style.backgroundColor = cor;
+      item.append(dot, document.createTextNode(texto));
+      leg.appendChild(item);
+    });
+    return leg;
+  }
+
+  criarGraficoConsumoBiomassaFase(periodo) {
+    const box = Dom.criar('div', '', 'phase-chart-box');
+    box.append(
+      Dom.criar('h4', 'Consumo vs. Biomassa por Semana (kg)', 'phase-chart-title'),
+      this.criarLegenda([
+        { cor: 'var(--chart-c1)', texto: 'Consumo (kg)' },
+        { cor: 'var(--chart-c2)', texto: 'Biomassa (kg)' },
+      ])
+    );
+
+    const fases = periodo.fases;
+    const maxVal = Math.max(
+      1,
+      ...fases.flatMap((f) => [
+        f.consumoDeRação.semanalProjetado || 0,
+        f.ganhoBiomassa.projetadaSemanaKg || 0,
+      ])
+    );
+
+    const groupW = 68;
+    const padX = 20;
+    const svgW = Math.max(260, padX * 2 + fases.length * groupW);
+    const svgH = 175;
+    const plotH = 118;
+    const baseY = 144;
+    const ns = 'http://www.w3.org/2000/svg';
+
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', `0 0 ${svgW} ${svgH}`);
+    svg.setAttribute('class', 'phase-chart-svg');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', `Consumo e biomassa por semana em ${periodo.nomePeríodo}`);
+
+    fases.forEach((f, i) => {
+      const x = padX + i * groupW;
+      const cKg = f.consumoDeRação.semanalProjetado || 0;
+      const bKg = f.ganhoBiomassa.projetadaSemanaKg || 0;
+      const hC = Math.max(3, (cKg / maxVal) * plotH);
+      const hB = Math.max(3, (bKg / maxVal) * plotH);
+
+      const rectC = document.createElementNS(ns, 'rect');
+      rectC.setAttribute('x', String(x + 6));
+      rectC.setAttribute('y', String(baseY - hC));
+      rectC.setAttribute('width', '22');
+      rectC.setAttribute('height', String(hC));
+      rectC.setAttribute('rx', '4');
+      rectC.setAttribute('fill', 'var(--chart-c1)');
+      const tC = document.createElementNS(ns, 'title');
+      tC.textContent = `S${f.semanaDeCriacao} Consumo: ${Formatador.numero(cKg, 1)} kg`;
+      rectC.appendChild(tC);
+
+      const rectB = document.createElementNS(ns, 'rect');
+      rectB.setAttribute('x', String(x + 32));
+      rectB.setAttribute('y', String(baseY - hB));
+      rectB.setAttribute('width', '22');
+      rectB.setAttribute('height', String(hB));
+      rectB.setAttribute('rx', '4');
+      rectB.setAttribute('fill', 'var(--chart-c2)');
+      const tB = document.createElementNS(ns, 'title');
+      tB.textContent = `S${f.semanaDeCriacao} Biomassa: ${Formatador.numero(bKg, 1)} kg`;
+      rectB.appendChild(tB);
+
+      const lbl = document.createElementNS(ns, 'text');
+      lbl.setAttribute('x', String(x + 30));
+      lbl.setAttribute('y', String(baseY + 18));
+      lbl.setAttribute('text-anchor', 'middle');
+      lbl.setAttribute('font-size', '11');
+      lbl.setAttribute('fill', 'var(--on-surface-variant)');
+      lbl.textContent = `S${f.semanaDeCriacao}`;
+
+      svg.append(rectC, rectB, lbl);
+    });
+
+    const wrap = Dom.criar('div', '', 'week-chart-scroll');
+    wrap.appendChild(svg);
+    box.appendChild(wrap);
+    return box;
+  }
+
+  criarGraficoPesoCustoFase(periodo) {
+    const box = Dom.criar('div', '', 'phase-chart-box');
+    box.append(
+      Dom.criar('h4', 'Curva de Peso (g) & Custo Semanal (R$)', 'phase-chart-title'),
+      this.criarLegenda([
+        { cor: 'var(--chart-c3)', texto: 'Custo Semanal (R$)' },
+        { cor: 'var(--primary)', texto: 'Peso Final (g)' },
+      ])
+    );
+
+    const fases = periodo.fases;
+    const maxCusto = Math.max(1, ...fases.map((f) => f.custo.custoProjetadoDaRação || 0));
+    const maxPeso = Math.max(1, ...fases.map((f) => f.peso.ate || 0));
+
+    const groupW = 68;
+    const padX = 20;
+    const svgW = Math.max(260, padX * 2 + fases.length * groupW);
+    const svgH = 175;
+    const plotH = 112;
+    const baseY = 144;
+    const ns = 'http://www.w3.org/2000/svg';
+
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', `0 0 ${svgW} ${svgH}`);
+    svg.setAttribute('class', 'phase-chart-svg');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', `Peso final e custo semanal em ${periodo.nomePeríodo}`);
+
+    const pontosPeso = [];
+
+    fases.forEach((f, i) => {
+      const cx = padX + i * groupW + groupW / 2;
+      const custo = f.custo.custoProjetadoDaRação || 0;
+      const peso = f.peso.ate || 0;
+      const hCusto = Math.max(3, (custo / maxCusto) * (plotH * 0.82));
+      const yPeso = baseY - Math.max(8, (peso / maxPeso) * plotH);
+
+      pontosPeso.push({ cx, yPeso, peso, semana: f.semanaDeCriacao });
+
+      const bar = document.createElementNS(ns, 'rect');
+      bar.setAttribute('x', String(cx - 14));
+      bar.setAttribute('y', String(baseY - hCusto));
+      bar.setAttribute('width', '28');
+      bar.setAttribute('height', String(hCusto));
+      bar.setAttribute('rx', '4');
+      bar.setAttribute('fill', 'var(--chart-c3)');
+      bar.setAttribute('fill-opacity', '0.45');
+      const tCusto = document.createElementNS(ns, 'title');
+      tCusto.textContent = `S${f.semanaDeCriacao} Custo: ${Formatador.moeda(custo)}`;
+      bar.appendChild(tCusto);
+
+      const lbl = document.createElementNS(ns, 'text');
+      lbl.setAttribute('x', String(cx));
+      lbl.setAttribute('y', String(baseY + 18));
+      lbl.setAttribute('text-anchor', 'middle');
+      lbl.setAttribute('font-size', '11');
+      lbl.setAttribute('fill', 'var(--on-surface-variant)');
+      lbl.textContent = `S${f.semanaDeCriacao}`;
+
+      svg.append(bar, lbl);
+    });
+
+    if (pontosPeso.length > 1) {
+      const poly = document.createElementNS(ns, 'polyline');
+      poly.setAttribute(
+        'points',
+        pontosPeso.map((p) => `${p.cx},${p.yPeso}`).join(' ')
+      );
+      poly.setAttribute('fill', 'none');
+      poly.setAttribute('stroke', 'var(--primary)');
+      poly.setAttribute('stroke-width', '2.5');
+      poly.setAttribute('stroke-linecap', 'round');
+      poly.setAttribute('stroke-linejoin', 'round');
+      svg.appendChild(poly);
+    }
+
+    pontosPeso.forEach((p) => {
+      const dot = document.createElementNS(ns, 'circle');
+      dot.setAttribute('cx', String(p.cx));
+      dot.setAttribute('cy', String(p.yPeso));
+      dot.setAttribute('r', '4');
+      dot.setAttribute('fill', 'var(--primary)');
+      const tPeso = document.createElementNS(ns, 'title');
+      tPeso.textContent = `S${p.semana} Peso: ${Formatador.numero(p.peso, 0)} g`;
+      dot.appendChild(tPeso);
+
+      const valLbl = document.createElementNS(ns, 'text');
+      valLbl.setAttribute('x', String(p.cx));
+      valLbl.setAttribute('y', String(Math.max(14, p.yPeso - 8)));
+      valLbl.setAttribute('text-anchor', 'middle');
+      valLbl.setAttribute('font-size', '10');
+      valLbl.setAttribute('font-weight', '600');
+      valLbl.setAttribute('fill', 'var(--on-surface)');
+      valLbl.textContent = `${Formatador.numero(p.peso, 0)}g`;
+
+      svg.append(dot, valLbl);
+    });
+
+    const wrap = Dom.criar('div', '', 'week-chart-scroll');
+    wrap.appendChild(svg);
+    box.appendChild(wrap);
+    return box;
   }
 
   criarTabelaDoPeriodo(periodo) {
