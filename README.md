@@ -1,67 +1,61 @@
-#  Plano Alimentar para Piscicultura 
+# Plano Alimentar Piscicultura
 
-Calculadora e simulador para planejamento de piscicultura. Crie fases e semanas de cultivo dinamicamente para projetar o plano alimentar, estimar custos, FCR, ganho de biomassa e conversão alimentar. Uma ferramenta PWA completa, instalável e com funcionamento offline para otimizar a produção e a tomada de decisão.
+**Aplicação Web (PWA) offline-first para cálculo, projeção por fases e exportação em PDF de planos alimentares na piscicultura.**
 
----
+Ferramenta desenvolvida em **HTML5, CSS3 e JavaScript modular (SOLID)** que calcula biomassa, consumo diário de ração, tratos por dia e projeções semanais/por fase de cultivo, com persistência local e suporte a instalação como Progressive Web App.
 
-## Funcionalidades
-
-* **Formulário Dinâmico:** Adicione e remova múltiplas fases de cultivo (ex: Alevinagem, Engorda) e múltiplas semanas dentro de cada período.
-* **Preenchimento Automático:** Os dados de uma semana são automaticamente preenchidos na próxima, agilizando a inserção de dados.
-* **Cálculos Detalhados:** O sistema calcula automaticamente para cada semana:
-    * Consumo de ração (semanal e acumulado)
-    * Ganho de peso e de biomassa (semanal e acumulado)
-    * Conversão alimentar (projetada e acumulada)
-    * Custos com ração
-* **Acumulação Contínua:** Os valores acumulados (consumo, biomassa, etc.) continuam a contagem de uma fase para a outra, fornecendo uma visão geral do ciclo completo.
-* **Análise Financeira:** Calcula o custo total de cada fase e o percentual que cada uma representa no custo total do programa.
-* **Persistência de Dados:** O formulário preenchido é salvo automaticamente no navegador (`localStorage`), para que você não perca seus dados ao fechar a página.
-* **Experiência de Aplicativo (PWA):**
-    * **Instalável:** Pode ser "instalado" no computador, ganhando um ícone na área de trabalho.
-    * **Offline:** Funciona mesmo sem conexão com a internet após o primeiro carregamento.
-
-## Tecnologias Utilizadas
-
-* **HTML5:** Estrutura do formulário e das tabelas.
-* **CSS3:** Estilização moderna, incluindo layout com Flexbox e Grid.
-* **JavaScript (ES6+):** Lógica de negócio, manipulação do DOM e cálculos, utilizando recursos como:
-    * Módulos (`import`/`export`)
-    * Funções de Array (`map`, `reduce`, `forEach`)
-    * Operador Spread (`...`) para imutabilidade
-* **Progressive Web App (PWA):**
-    * `manifest.json`
-    * `Service Worker` para funcionamento offline.
-
-## ⚙️ Como Utilizar
-
-Para rodar este projeto localmente, é necessário servi-lo através de um servidor web (devido às restrições de segurança do Service Worker). A forma mais fácil é usando a extensão **Live Server** no VS Code.
-
-1.  Clone este repositório:
-    ```bash
-    git clone [https://github.com/BrunoDanton/Projeto-De-Gestão-de-Piscicultura.git](https://github.com/BrunoDanton/Projeto-De-Gestao-de-Piscicultura.git)
-    ```
-2.  Abra a pasta do projeto no Visual Studio Code.
-3.  Instale a extensão [Live Server](https://marketplace.visualstudio.com/items?itemName=ritwickdey.LiveServer).
-4.  Clique com o botão direito no arquivo `ProgramaAlimentar.html` e selecione "Open with Live Server".
-5.  O projeto abrirá no seu navegador. Após alguns segundos, um ícone de instalação aparecerá na barra de endereço, permitindo que você instale o PWA no seu computador.
-
-## Estrutura dos Arquivos
-
-```
-/
-├── Funções/
-│   ├── (diversos arquivos .js com as fórmulas de cálculo)
-│   └── GeradorDePeríodo copy.js
-├── ícones/
-│   ├── ícone-192.png
-│   └── ícone-512.png
-├── manifest.json
-├── ProgramaAlimentar.css
-├── ProgramaAlimentar.html
-├── ProgramaAlimentar.js
-└── service-worker.js
-```
+> [!IMPORTANT]
+> **Parâmetros do projeto:**
+> - **Tipo:** Progressive Web App (`manifest.json` + `service-worker.js`) com funcionamento offline.
+> - **Histórico técnico:** Refatoração estrutural seguindo princípios SOLID documentada em [README_REFATORACAO.md](README_REFATORACAO.md).
 
 ---
 
-*Feito com base em um projeto colaborativo.*
+## Módulos e Funcionalidades
+
+| Código | Módulo / Classe | Escopo Resumido |
+| :--- | :--- | :--- |
+| **M01** | **Fórmulas Alimentares (`FormulasAlimentares`)** | Regras puras de cálculo zootécnico (biomassa, taxa de arraçoamento, ração diária e por trato). |
+| **M02** | **Motor de Projeção (`PeriodoFactory` · `ProgramaAlimentarCalculator`)** | Construção de fases/períodos de cultivo, dias por semana e consolidação do programa alimentar completo. |
+| **M03** | **Interface & Relatórios (`FormularioPlanoAlimentarView` · `RelatorioRenderer`)** | Formulário dinâmico de entrada de parâmetros e renderização estruturada das tabelas de projeção. |
+| **M04** | **Persistência & Exportação (`ProgramaStorage` · `PdfExporter`)** | Salvamento automático em `localStorage` (incluindo `diasPorFase`) e geração de relatório formatado para impressão/PDF (`pdf-styles.css`). |
+| **M05** | **PWA & Orquestração (`ServiceWorkerManager` · `PlanoAlimentarApp`)** | Registro do Service Worker para cache offline e coordenação geral da aplicação. |
+
+---
+
+## Stack Tecnológica
+
+- **Frontend:** **HTML5 + CSS3 + JavaScript (ES6+)** sem dependências pesadas de runtime
+- **PWA & Offline:** **Web App Manifest (`manifest.json`) + Service Worker (`service-worker.js`) + `localStorage`**
+- **Exportação:** **CSS Print / PDF (`pdf-styles.css`)**
+
+---
+
+## Como Executar
+
+### Pré-requisitos
+- Qualquer servidor HTTP estático local (ex.: extensão **Live Server** no VS Code, `npx serve` ou `python -m http.server`).
+
+### Passo a passo
+```bash
+# Exemplo com Python na raiz do repositório
+python -m http.server 8080
+```
+Acesse `http://localhost:8080/ProgramaAlimentar.html` no navegador. *(Servir via HTTP é necessário para o registro correto do Service Worker e recursos PWA.)*
+
+---
+
+## Estrutura do Repositório
+
+```text
+Projeto-De-Gestao-de-Piscicultura/
+├── ícones/                    # Ícones PWA (192x192 e 512x512)
+├── ProgramaAlimentar.html     # Interface principal da aplicação
+├── ProgramaAlimentar.css      # Estilos da interface web
+├── pdf-styles.css             # Estilos dedicados para impressão/PDF
+├── ProgramaAlimentar.js       # Lógica modular (fórmulas, calculadora, storage, UI e PDF)
+├── manifest.json              # Manifesto PWA
+├── service-worker.js          # Cache offline de assets estáticos
+├── README_REFATORACAO.md      # Notas da refatoração SOLID
+└── README.md                  # Visão geral do projeto
+```
