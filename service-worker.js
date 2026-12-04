@@ -1,4 +1,4 @@
-const NOME_CACHE = 'piscicultura-cache-v9';
+const NOME_CACHE = 'piscicultura-cache-v10';
 
 const ARQUIVOS_PARA_CACHE = [
   './',

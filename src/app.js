@@ -52,6 +52,8 @@ class PlanoAlimentarApp {
     });
     this._autosaveTimer = null;
     this._planoAtivoId = null;
+    this._modoExemplo = false;
+    this._exemploAtivoId = null;
   }
 
   inicializar() {
@@ -62,11 +64,16 @@ class PlanoAlimentarApp {
     const salvo = this.storage.carregar();
     if (salvo && salvo.periodos.length > 0) {
       this._planoAtivoId = salvo.id;
+      this._modoExemplo = false;
+      this._exemploAtivoId = null;
       this.formView.restaurarDados(salvo);
     } else {
-      const exemplo = this.storage.criarPlano(criarPlanoExemplo('tilapia'));
-      this._planoAtivoId = exemplo.id;
+      const exemplo = criarPlanoExemplo('tilapia');
+      this._planoAtivoId = null;
+      this._modoExemplo = true;
+      this._exemploAtivoId = 'tilapia';
       this.formView.restaurarDados(exemplo);
+      this.atualizarIndicadorSave('Modo exemplo (não salvo)');
     }
 
     this.atualizarSeletorPlanos();
@@ -124,7 +131,14 @@ class PlanoAlimentarApp {
     if (this._autosaveTimer) window.clearTimeout(this._autosaveTimer);
     this._autosaveTimer = window.setTimeout(() => {
       const dados = this.formView.obterDadosDoFormulario();
-      const salvo = this.storage.salvar({ ...dados, id: this._planoAtivoId });
+      let salvo;
+      if (this._modoExemplo || !this._planoAtivoId) {
+        salvo = this.storage.criarPlano(dados);
+        this._modoExemplo = false;
+        this._exemploAtivoId = null;
+      } else {
+        salvo = this.storage.salvar({ ...dados, id: this._planoAtivoId });
+      }
       if (salvo) this._planoAtivoId = salvo.id;
       this.atualizarSeletorPlanos();
       this.atualizarIndicadorSave('Salvo automaticamente');
@@ -186,9 +200,12 @@ class PlanoAlimentarApp {
           const carregado = this.storage.selecionarPlano(plano.id);
           if (carregado) {
             this._planoAtivoId = carregado.id;
+            this._modoExemplo = false;
+            this._exemploAtivoId = null;
             this.formView.restaurarDados(carregado);
             this.atualizarSeletorPlanos();
             this.atualizarRelatorio();
+            this.atualizarIndicadorSave('Salvo automaticamente');
             this.fecharModalPlanos();
             showToast(`Plano "${carregado.nomeProjeto}" carregado.`, 'success');
           }
@@ -207,11 +224,17 @@ class PlanoAlimentarApp {
           const restante = this.storage.removerPlano(plano.id);
           if (restante) {
             this._planoAtivoId = restante.id;
+            this._modoExemplo = false;
+            this._exemploAtivoId = null;
             this.formView.restaurarDados(restante);
+            this.atualizarIndicadorSave('Salvo automaticamente');
           } else {
-            const novo = this.storage.criarPlano(criarPlanoEmBranco(1));
-            this._planoAtivoId = novo.id;
-            this.formView.restaurarDados(novo);
+            const exemplo = criarPlanoExemplo('tilapia');
+            this._planoAtivoId = null;
+            this._modoExemplo = true;
+            this._exemploAtivoId = 'tilapia';
+            this.formView.restaurarDados(exemplo);
+            this.atualizarIndicadorSave('Modo exemplo (não salvo)');
           }
           this.atualizarSeletorPlanos();
           this.atualizarRelatorio();
@@ -223,12 +246,13 @@ class PlanoAlimentarApp {
       });
     }
 
-    // Planos de exemplo sempre no final, rotulados explicitamente como Exemplo
+    // Planos de exemplo sempre no final, rotulados explicitamente como Exemplo (não salvam até serem editados)
     examplesList.innerHTML = '';
     Object.values(PRESETS_ESPECIES).forEach((preset) => {
       const dadosEx = preset.dados();
+      const exemploAtivo = this._modoExemplo && this._exemploAtivoId === preset.id;
       const row = document.createElement('div');
-      row.className = 'plan-item-row';
+      row.className = `plan-item-row${exemploAtivo ? ' active' : ''}`;
 
       const mainBtn = document.createElement('button');
       mainBtn.type = 'button';
@@ -243,7 +267,7 @@ class PlanoAlimentarApp {
 
       const pill = document.createElement('span');
       pill.className = 'plan-item-pill plan-item-pill--example';
-      pill.textContent = 'Exemplo';
+      pill.textContent = exemploAtivo ? 'Exemplo · Em uso' : 'Exemplo';
 
       titleLine.append(title, pill);
 
@@ -253,13 +277,15 @@ class PlanoAlimentarApp {
 
       mainBtn.append(titleLine, meta);
       mainBtn.addEventListener('click', () => {
-        const exemplo = this.storage.criarPlano(preset.dados());
-        this._planoAtivoId = exemplo.id;
-        this.formView.restaurarDados(exemplo);
+        this._planoAtivoId = null;
+        this._modoExemplo = true;
+        this._exemploAtivoId = preset.id;
+        this.formView.restaurarDados(preset.dados());
         this.atualizarSeletorPlanos();
         this.atualizarRelatorio();
+        this.atualizarIndicadorSave('Modo exemplo (não salvo)');
         this.fecharModalPlanos();
-        showToast(`Plano de exemplo "${preset.label}" carregado.`, 'success');
+        showToast(`Visualizando exemplo "${preset.label}". Edite para salvar como seu plano.`, 'info');
       });
 
       row.appendChild(mainBtn);
@@ -282,8 +308,10 @@ class PlanoAlimentarApp {
 
   atualizarRelatorio() {
     const dados = this.formView.obterDadosDoFormulario();
-    const salvo = this.storage.salvar({ ...dados, id: this._planoAtivoId });
-    if (salvo) this._planoAtivoId = salvo.id;
+    if (!this._modoExemplo && this._planoAtivoId) {
+      const salvo = this.storage.salvar({ ...dados, id: this._planoAtivoId });
+      if (salvo) this._planoAtivoId = salvo.id;
+    }
     const calculado = this.calculator.calcular(dados.periodos, dados.qtdPeixes, {
       mortalidadePct: dados.mortalidadePct,
     });
@@ -308,21 +336,26 @@ class PlanoAlimentarApp {
       const qtdExistentes = this.storage.listarPlanos().length;
       const novo = this.storage.criarPlano(criarPlanoEmBranco(qtdExistentes + 1));
       this._planoAtivoId = novo.id;
+      this._modoExemplo = false;
+      this._exemploAtivoId = null;
       this.formView.restaurarDados(novo);
       this.atualizarSeletorPlanos();
       this.atualizarRelatorio();
+      this.atualizarIndicadorSave('Salvo automaticamente');
       this.fecharModalPlanos();
       showToast(`Novo plano "${novo.nomeProjeto}" criado e salvo automaticamente.`, 'success');
     });
 
     document.querySelectorAll('[data-action="load-preset"]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const exemplo = this.storage.criarPlano(criarPlanoExemplo('tilapia'));
-        this._planoAtivoId = exemplo.id;
-        this.formView.restaurarDados(exemplo);
+        this._planoAtivoId = null;
+        this._modoExemplo = true;
+        this._exemploAtivoId = 'tilapia';
+        this.formView.restaurarDados(criarPlanoExemplo('tilapia'));
         this.atualizarSeletorPlanos();
         this.atualizarRelatorio();
-        showToast('Plano de exemplo (Tilápia — Cantinho São José) carregado.', 'success');
+        this.atualizarIndicadorSave('Modo exemplo (não salvo)');
+        showToast('Visualizando exemplo Tilápia. Edite para salvar como seu plano.', 'info');
       });
     });
 
