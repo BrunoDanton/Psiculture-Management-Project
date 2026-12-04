@@ -57,10 +57,10 @@ html[data-palette="ocean"].light {
   --on-error: #fff;
   --error-container: #f9dedc;
   --on-error-container: #410e0b;
-  --chart-c1: #0b5ed7;
-  --chart-c2: #d97706;
-  --chart-c3: #7c3aed;
-  --chart-c4: #dc2626;
+  --chart-c1: #073b61;
+  --chart-c2: #19a7b8;
+  --chart-c3: #2c73b3;
+  --chart-c4: #6aaed9;
 }
 
 html.dark,
@@ -93,10 +93,10 @@ html[data-palette="ocean"].dark {
   --on-error: #4a0e0a;
   --error-container: #631914;
   --on-error-container: #fce8e6;
-  --chart-c1: #38bdf8;
-  --chart-c2: #fb923c;
-  --chart-c3: #c084fc;
-  --chart-c4: #fb7185;
+  --chart-c1: #8cd3ff;
+  --chart-c2: #1fa3b3;
+  --chart-c3: #4d9be6;
+  --chart-c4: #2d6896;
 }
 
 /* ---------- Palette: Salvia ---------- */
@@ -122,10 +122,10 @@ html[data-palette="salvia"].light {
   --surface-container-low: #f7fcf9;
   --surface-container: #e6f2ea;
   --surface-container-high: #dcebe1;
-  --chart-c1: #15803d;
-  --chart-c2: #d97706;
-  --chart-c3: #2563eb;
-  --chart-c4: #dc2626;
+  --chart-c1: #0f4d2c;
+  --chart-c2: #47b377;
+  --chart-c3: #288255;
+  --chart-c4: #7bc99c;
 }
 
 html[data-palette="salvia"].dark {
@@ -150,10 +150,10 @@ html[data-palette="salvia"].dark {
   --surface-container-low: #172b20;
   --surface-container: #1e3628;
   --surface-container-high: #264232;
-  --chart-c1: #4ade80;
-  --chart-c2: #fb923c;
-  --chart-c3: #60a5fa;
-  --chart-c4: #f472b6;
+  --chart-c1: #9ef0be;
+  --chart-c2: #288a56;
+  --chart-c3: #56c487;
+  --chart-c4: #2d6647;
 }
 
 /* ---------- Palette: Amber (DietIA Signature) ---------- */
@@ -179,10 +179,10 @@ html[data-palette="amber"].light {
   --surface-container-low: #fcf5de;
   --surface-container: #efe0b1;
   --surface-container-high: #e8d7a2;
-  --chart-c1: #b45309;
-  --chart-c2: #0d9488;
-  --chart-c3: #4f46e5;
-  --chart-c4: #dc2626;
+  --chart-c1: #5e3b00;
+  --chart-c2: #e0a11b;
+  --chart-c3: #996b10;
+  --chart-c4: #d4b157;
 }
 
 html[data-palette="amber"].dark {
@@ -207,10 +207,10 @@ html[data-palette="amber"].dark {
   --surface-container-low: #261e0c;
   --surface-container: #302610;
   --surface-container-high: #3b2f15;
-  --chart-c1: #fbbf24;
-  --chart-c2: #2dd4bf;
-  --chart-c3: #a78bfa;
-  --chart-c4: #fb7185;
+  --chart-c1: #ffe08a;
+  --chart-c2: #b87a14;
+  --chart-c3: #e8b23c;
+  --chart-c4: #8a6118;
 }
 
 /* ---------- Palette: Slate ---------- */
@@ -236,10 +236,10 @@ html[data-palette="slate"].light {
   --surface-container-low: #f9fbfd;
   --surface-container: #ebeff5;
   --surface-container-high: #e1e6ee;
-  --chart-c1: #2563eb;
-  --chart-c2: #ea580c;
-  --chart-c3: #059669;
-  --chart-c4: #9333ea;
+  --chart-c1: #1c2d42;
+  --chart-c2: #6d90b8;
+  --chart-c3: #3b5578;
+  --chart-c4: #9cb4cf;
 }
 
 html[data-palette="slate"].dark {
@@ -264,8 +264,8 @@ html[data-palette="slate"].dark {
   --surface-container-low: #1b222c;
   --surface-container: #222b38;
   --surface-container-high: #2b3645;
-  --chart-c1: #60a5fa;
-  --chart-c2: #fb923c;
-  --chart-c3: #34d399;
-  --chart-c4: #c084fc;
+  --chart-c1: #c7dbf2;
+  --chart-c2: #4d6e96;
+  --chart-c3: #82a6d1;
+  --chart-c4: #39506b;
 }

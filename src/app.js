@@ -139,52 +139,145 @@ class PlanoAlimentarApp {
   }
 
   atualizarSeletorPlanos() {
-    const select = document.getElementById('select-carregar-plano');
-    if (!select) return;
+    const savedList = document.getElementById('plan-saved-list');
+    const examplesList = document.getElementById('plan-examples-list');
+    if (!savedList || !examplesList) return;
 
     const planosSalvos = this.storage.listarPlanos();
-    select.innerHTML = '';
+    savedList.innerHTML = '';
 
-    const optDefault = document.createElement('option');
-    optDefault.value = '';
-    optDefault.textContent = 'Carregar plano...';
-    select.appendChild(optDefault);
-
-    // 1. Ação: Criar novo plano
-    const grpAcoes = document.createElement('optgroup');
-    grpAcoes.label = 'Novo';
-    const optNovo = document.createElement('option');
-    optNovo.value = '__new__';
-    optNovo.textContent = '+ Criar novo plano';
-    grpAcoes.appendChild(optNovo);
-    select.appendChild(grpAcoes);
-
-    // 2. Planos salvos automaticamente pelo usuário
-    if (planosSalvos.length > 0) {
-      const grpSalvos = document.createElement('optgroup');
-      grpSalvos.label = 'Meus Planos Salvos';
+    if (planosSalvos.length === 0) {
+      const vazio = document.createElement('p');
+      vazio.className = 'plan-item-meta';
+      vazio.textContent = 'Nenhum plano salvo ainda.';
+      savedList.appendChild(vazio);
+    } else {
       planosSalvos.forEach((plano) => {
-        const opt = document.createElement('option');
-        opt.value = `saved:${plano.id}`;
-        const sufixo = plano.id === this._planoAtivoId ? ' (Atual)' : '';
-        opt.textContent = `${plano.nomeProjeto}${sufixo}`;
-        grpSalvos.appendChild(opt);
+        const ativo = plano.id === this._planoAtivoId;
+        const row = document.createElement('div');
+        row.className = `plan-item-row${ativo ? ' active' : ''}`;
+
+        const mainBtn = document.createElement('button');
+        mainBtn.type = 'button';
+        mainBtn.className = 'plan-item-main';
+
+        const titleLine = document.createElement('div');
+        titleLine.className = 'plan-item-title-line';
+
+        const title = document.createElement('span');
+        title.className = 'plan-item-title';
+        title.textContent = plano.nomeProjeto;
+        titleLine.appendChild(title);
+
+        if (ativo) {
+          const pill = document.createElement('span');
+          pill.className = 'plan-item-pill';
+          pill.textContent = 'Atual';
+          titleLine.appendChild(pill);
+        }
+
+        const qtdFases = Array.isArray(plano.periodos) ? plano.periodos.length : 0;
+        const meta = document.createElement('span');
+        meta.className = 'plan-item-meta';
+        meta.textContent = `${Number(plano.qtdPeixes || 0).toLocaleString('pt-BR')} peixes · ${qtdFases} ${qtdFases === 1 ? 'fase' : 'fases'}`;
+
+        mainBtn.append(titleLine, meta);
+        mainBtn.addEventListener('click', () => {
+          const carregado = this.storage.selecionarPlano(plano.id);
+          if (carregado) {
+            this._planoAtivoId = carregado.id;
+            this.formView.restaurarDados(carregado);
+            this.atualizarSeletorPlanos();
+            this.atualizarRelatorio();
+            this.fecharModalPlanos();
+            showToast(`Plano "${carregado.nomeProjeto}" carregado.`, 'success');
+          }
+        });
+
+        const trashBtn = document.createElement('button');
+        trashBtn.type = 'button';
+        trashBtn.className = 'plan-item-trash';
+        trashBtn.title = `Excluir "${plano.nomeProjeto}"`;
+        trashBtn.setAttribute('aria-label', `Excluir plano ${plano.nomeProjeto}`);
+        trashBtn.innerHTML =
+          '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /><path d="M10 11v6" /><path d="M14 11v6" /><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" /></svg>';
+        trashBtn.addEventListener('click', (evt) => {
+          evt.stopPropagation();
+          const nomeRemovido = plano.nomeProjeto;
+          const restante = this.storage.removerPlano(plano.id);
+          if (restante) {
+            this._planoAtivoId = restante.id;
+            this.formView.restaurarDados(restante);
+          } else {
+            const novo = this.storage.criarPlano(criarPlanoEmBranco(1));
+            this._planoAtivoId = novo.id;
+            this.formView.restaurarDados(novo);
+          }
+          this.atualizarSeletorPlanos();
+          this.atualizarRelatorio();
+          showToast(`Plano "${nomeRemovido}" excluído.`, 'info');
+        });
+
+        row.append(mainBtn, trashBtn);
+        savedList.appendChild(row);
       });
-      select.appendChild(grpSalvos);
     }
 
-    // 3. Planos de exemplo sempre no final da lista, identificados como exemplo
-    const grpExemplos = document.createElement('optgroup');
-    grpExemplos.label = 'Planos de Exemplo';
+    // Planos de exemplo sempre no final, rotulados explicitamente como Exemplo
+    examplesList.innerHTML = '';
     Object.values(PRESETS_ESPECIES).forEach((preset) => {
-      const opt = document.createElement('option');
-      opt.value = `example:${preset.id}`;
-      opt.textContent = `Exemplo: ${preset.label}`;
-      grpExemplos.appendChild(opt);
-    });
-    select.appendChild(grpExemplos);
+      const dadosEx = preset.dados();
+      const row = document.createElement('div');
+      row.className = 'plan-item-row';
 
-    select.value = '';
+      const mainBtn = document.createElement('button');
+      mainBtn.type = 'button';
+      mainBtn.className = 'plan-item-main';
+
+      const titleLine = document.createElement('div');
+      titleLine.className = 'plan-item-title-line';
+
+      const title = document.createElement('span');
+      title.className = 'plan-item-title';
+      title.textContent = preset.label;
+
+      const pill = document.createElement('span');
+      pill.className = 'plan-item-pill plan-item-pill--example';
+      pill.textContent = 'Exemplo';
+
+      titleLine.append(title, pill);
+
+      const meta = document.createElement('span');
+      meta.className = 'plan-item-meta';
+      meta.textContent = `${dadosEx.qtdPeixes.toLocaleString('pt-BR')} peixes · ${dadosEx.periodos.length} fases · ${dadosEx.mortalidadePct}% mort.`;
+
+      mainBtn.append(titleLine, meta);
+      mainBtn.addEventListener('click', () => {
+        const exemplo = this.storage.criarPlano(preset.dados());
+        this._planoAtivoId = exemplo.id;
+        this.formView.restaurarDados(exemplo);
+        this.atualizarSeletorPlanos();
+        this.atualizarRelatorio();
+        this.fecharModalPlanos();
+        showToast(`Plano de exemplo "${preset.label}" carregado.`, 'success');
+      });
+
+      row.appendChild(mainBtn);
+      examplesList.appendChild(row);
+    });
+  }
+
+  abrirModalPlanos() {
+    this.atualizarSeletorPlanos();
+    const dialog = document.getElementById('modal-plan-picker');
+    if (dialog && typeof dialog.showModal === 'function') {
+      dialog.showModal();
+    }
+  }
+
+  fecharModalPlanos() {
+    const dialog = document.getElementById('modal-plan-picker');
+    if (dialog?.open) dialog.close();
   }
 
   atualizarRelatorio() {
@@ -205,41 +298,21 @@ class PlanoAlimentarApp {
   }
 
   vincularAcoesDados() {
-    const selectPlano = document.getElementById('select-carregar-plano');
-    selectPlano?.addEventListener('change', (evt) => {
-      const valor = evt.target.value;
-      if (!valor) return;
-
-      if (valor === '__new__') {
-        const qtdExistentes = this.storage.listarPlanos().length;
-        const novo = this.storage.criarPlano(criarPlanoEmBranco(qtdExistentes + 1));
-        this._planoAtivoId = novo.id;
-        this.formView.restaurarDados(novo);
-        this.atualizarSeletorPlanos();
-        this.atualizarRelatorio();
-        showToast(`Novo plano "${novo.nomeProjeto}" criado e salvo automaticamente.`, 'success');
-      } else if (valor.startsWith('saved:')) {
-        const planId = valor.slice('saved:'.length);
-        const carregado = this.storage.selecionarPlano(planId);
-        if (carregado) {
-          this._planoAtivoId = carregado.id;
-          this.formView.restaurarDados(carregado);
-          this.atualizarSeletorPlanos();
-          this.atualizarRelatorio();
-          showToast(`Plano "${carregado.nomeProjeto}" carregado.`, 'success');
-        }
-      } else if (valor.startsWith('example:')) {
-        const especieId = valor.slice('example:'.length);
-        const preset = PRESETS_ESPECIES[especieId];
-        const exemplo = this.storage.criarPlano(criarPlanoExemplo(especieId));
-        this._planoAtivoId = exemplo.id;
-        this.formView.restaurarDados(exemplo);
-        this.atualizarSeletorPlanos();
-        this.atualizarRelatorio();
-        showToast(`Plano de exemplo "${preset?.label || especieId}" carregado.`, 'success');
-      }
-
-      evt.target.value = '';
+    document.getElementById('btn-abrir-planos')?.addEventListener('click', () => {
+      this.abrirModalPlanos();
+    });
+    document.getElementById('btn-fechar-plan-modal')?.addEventListener('click', () => {
+      this.fecharModalPlanos();
+    });
+    document.getElementById('btn-criar-novo-plano')?.addEventListener('click', () => {
+      const qtdExistentes = this.storage.listarPlanos().length;
+      const novo = this.storage.criarPlano(criarPlanoEmBranco(qtdExistentes + 1));
+      this._planoAtivoId = novo.id;
+      this.formView.restaurarDados(novo);
+      this.atualizarSeletorPlanos();
+      this.atualizarRelatorio();
+      this.fecharModalPlanos();
+      showToast(`Novo plano "${novo.nomeProjeto}" criado e salvo automaticamente.`, 'success');
     });
 
     document.querySelectorAll('[data-action="load-preset"]').forEach((btn) => {

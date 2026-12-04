@@ -35,7 +35,8 @@ describe('Integridade de Assets & PWA', () => {
     expect(html).toContain('class="mobile-topbar');
     expect(html).toContain('class="phase-field-label"');
     expect(html).toContain('<h1>Plano Alimentar Projetado</h1>');
-    expect(html).toContain('id="select-carregar-plano"');
+    expect(html).toContain('id="btn-abrir-planos"');
+    expect(html).toContain('id="modal-plan-picker"');
     expect(html).toContain('id="modal-pdf-custom"');
     expect(html).toContain('data-pdf-section="roi"');
     expect(html).toContain('type="module" src="./src/app.js"');

@@ -95,7 +95,10 @@
             <p>Configure lote, mortalidade, parâmetros financeiros e fases de cultivo. Alterações são salvas automaticamente por plano.</p>
           </div>
           <div class="header-actions">
-            <select id="select-carregar-plano" class="select-pill" aria-label="Carregar ou criar plano alimentar"></select>
+            <button type="button" class="btn btn-tonal" id="btn-abrir-planos">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" /></svg>
+              <span>Carregar Plano</span>
+            </button>
             <button type="button" class="btn btn-primary" id="btn-gerar-relatorio">Ver Relatório</button>
           </div>
         </header>
@@ -299,6 +302,36 @@
       <span>Ajustes</span>
     </button>
   </nav>
+
+  <!-- Modal Elaborado — Gerenciar e Carregar Planos -->
+  <dialog id="modal-plan-picker" class="pdf-dialog plan-dialog no-print" aria-labelledby="plan-modal-title">
+    <div class="pdf-dialog-inner">
+      <div class="pdf-dialog-head">
+        <div>
+          <h2 id="plan-modal-title">Carregar Plano Alimentar</h2>
+          <p>Alterne entre seus planos salvos automaticamente, crie um novo ou comece a partir de um exemplo.</p>
+        </div>
+        <button type="button" class="btn btn-outline btn-icon" id="btn-fechar-plan-modal" aria-label="Fechar">&times;</button>
+      </div>
+
+      <button type="button" class="btn btn-primary plan-new-btn" id="btn-criar-novo-plano">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14" /><path d="M5 12h14" /></svg>
+        <span>Criar Novo Plano</span>
+      </button>
+
+      <div class="plan-picker-scroll">
+        <div class="plan-picker-section">
+          <h3 class="plan-section-label">Meus Planos Salvos</h3>
+          <div id="plan-saved-list" class="plan-items-list"></div>
+        </div>
+
+        <div class="plan-picker-section">
+          <h3 class="plan-section-label">Planos de Exemplo</h3>
+          <div id="plan-examples-list" class="plan-items-list"></div>
+        </div>
+      </div>
+    </div>
+  </dialog>
 
   <!-- Modal de Relatório Personalizado (PDF) -->
   <dialog id="modal-pdf-custom" class="pdf-dialog no-print" aria-labelledby="pdf-modal-title">
