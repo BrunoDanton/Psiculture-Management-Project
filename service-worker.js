@@ -1,4 +1,4 @@
-const NOME_CACHE = 'piscicultura-cache-v5';
+const NOME_CACHE = 'piscicultura-cache-v6';
 
 const ARQUIVOS_PARA_CACHE = [
   './',
@@ -49,10 +49,20 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// Network-First com fallback para cache offline:
+// garante que usuários online recebam imediatamente a versão mais recente após deploy.
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
   event.respondWith(
-    caches.match(event.request).then((responseEmCache) => responseEmCache || fetch(event.request))
+    fetch(event.request)
+      .then((networkResponse) => {
+        if (networkResponse && networkResponse.ok && event.request.url.startsWith(self.location.origin)) {
+          const clone = networkResponse.clone();
+          caches.open(NOME_CACHE).then((cache) => cache.put(event.request, clone));
+        }
+        return networkResponse;
+      })
+      .catch(() => caches.match(event.request))
   );
 });
