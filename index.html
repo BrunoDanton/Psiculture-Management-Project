@@ -53,16 +53,31 @@
             <path d="M7 10.67C5.4 9.5 3.6 9 2 9c.5 1.7.5 4.3 0 6 1.6 0 3.4-.5 5-1.67" />
           </svg>
         </div>
-        <div>
+        <div class="brand-text">
           <p class="brand-title">Piscicultura</p>
           <p class="brand-subtitle">Plano Alimentar PWA</p>
         </div>
+        <button type="button" class="btn btn-outline btn-icon sidebar-toggle-btn" id="btn-toggle-sidebar" title="Recolher menu lateral" aria-label="Recolher menu lateral" aria-expanded="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6" /></svg>
+        </button>
       </div>
 
       <nav class="nav-list">
         <button type="button" class="nav-item active" data-tab="tab-editor">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z" /></svg>
           <span>Planejamento</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="tab-field">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" /></svg>
+          <span>Manejo de Campo</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="tab-finance">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23" /><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" /></svg>
+          <span>Financeiro &amp; Vendas</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="tab-water">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" /></svg>
+          <span>Qualidade da Água</span>
         </button>
         <button type="button" class="nav-item" data-tab="tab-report">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" /></svg>
@@ -119,11 +134,27 @@
 
             <div class="field-grid">
               <div class="field">
-                <label for="nomeProjeto">Nome do Projeto / Tanque</label>
-                <input type="text" id="nomeProjeto" value="Cantinho São José" required />
+                <label for="codigoLote">Código do Lote</label>
+                <input type="text" id="codigoLote" value="Lote 1" placeholder="Ex.: Lote 1" required />
               </div>
               <div class="field">
-                <label for="qtdPeixes">Quantidade Inicial de Peixes</label>
+                <label for="especie">Espécie</label>
+                <input type="text" id="especie" value="Tilápia" placeholder="Ex.: Tilápia" required />
+              </div>
+              <div class="field">
+                <label for="nomeProjeto">Nome do Projeto / Ciclo</label>
+                <input type="text" id="nomeProjeto" value="Projeto 10.000 Tilápias" required />
+              </div>
+              <div class="field">
+                <label for="dataPovoamento">Data de Povoamento</label>
+                <input type="date" id="dataPovoamento" value="2026-09-09" required />
+              </div>
+              <div class="field">
+                <label for="qtdPeixesCalculada">Quantidade Calculada (Recomendada)</label>
+                <input type="number" id="qtdPeixesCalculada" value="9412" min="0" step="1" />
+              </div>
+              <div class="field">
+                <label for="qtdPeixes">Quantidade Estocada nos Tanques</label>
                 <input type="number" id="qtdPeixes" value="10000" min="1" step="1" required />
               </div>
               <div class="field">
@@ -132,7 +163,7 @@
               </div>
               <div class="field">
                 <label for="mortalidadePct">Mortalidade Estimada (%)</label>
-                <input type="number" id="mortalidadePct" value="8" min="0" max="95" step="0.5" />
+                <input type="number" id="mortalidadePct" value="0" min="0" max="95" step="0.5" />
               </div>
               <div class="field">
                 <label for="pesoSacoKg">Peso do Saco de Ração (kg)</label>
@@ -140,15 +171,60 @@
               </div>
               <div class="field">
                 <label for="precoVendaKg">Preço de Venda (R$/kg vivo)</label>
-                <input type="number" id="precoVendaKg" value="9.5" min="0" step="0.1" />
+                <input type="number" id="precoVendaKg" value="20" min="0" step="0.1" />
               </div>
               <div class="field">
                 <label for="custoAlevinos">Custo de Alevinos (R$)</label>
-                <input type="number" id="custoAlevinos" value="2500" min="0" step="50" />
+                <input type="number" id="custoAlevinos" value="3000" min="0" step="50" />
               </div>
               <div class="field">
                 <label for="outrosCustos">Outros Custos — Energia/Mão de Obra (R$)</label>
-                <input type="number" id="outrosCustos" value="3500" min="0" step="50" />
+                <input type="number" id="outrosCustos" value="36500" min="0" step="50" />
+              </div>
+            </div>
+
+            <!-- Viveiros (TE 01..N) & Dimensionamento de Povoamento (US-01 / US-03) -->
+            <div class="lote-extras-grid">
+              <div class="lote-subpanel">
+                <div class="lote-subpanel-head">
+                  <div>
+                    <h3 class="lote-subpanel-title">Viveiros / Tanques do Lote</h3>
+                    <p class="lote-subpanel-sub">Selecione os tanques alocados ou adicione novos viveiros (`TE 01..N`)</p>
+                  </div>
+                </div>
+                <div id="viveiros-selector" class="viveiros-chips" role="group" aria-label="Viveiros do lote"></div>
+                <div class="viveiro-add-row">
+                  <input type="text" id="novo-viveiro-codigo" placeholder="Código (ex.: TE 05)" aria-label="Código do novo viveiro" />
+                  <input type="number" id="novo-viveiro-volume" placeholder="Vol. m³" min="1" step="1" aria-label="Volume em metros cúbicos" />
+                  <button type="button" class="btn btn-tonal btn-sm" id="btn-add-viveiro">+ Viveiro</button>
+                </div>
+              </div>
+
+              <div class="lote-subpanel">
+                <div class="lote-subpanel-head">
+                  <div>
+                    <h3 class="lote-subpanel-title">Dimensionamento de Povoamento</h3>
+                    <p class="lote-subpanel-sub">Compara quantidade recomendada pela biomassa-alvo com a estocada</p>
+                  </div>
+                  <span id="povoamento-margem-badge" class="plan-item-pill plan-item-pill--example">+6,2% margem</span>
+                </div>
+                <div class="stocking-calc-grid">
+                  <div class="field">
+                    <label for="calc-biomassa-tanque">Biomassa-alvo / Tanque (kg)</label>
+                    <input type="number" id="calc-biomassa-tanque" value="2000" min="1" step="50" />
+                  </div>
+                  <div class="field">
+                    <label for="calc-peso-final">Peso Médio Final (kg)</label>
+                    <input type="number" id="calc-peso-final" value="0.85" min="0.05" step="0.05" />
+                  </div>
+                  <div class="field">
+                    <label for="calc-qtd-tanques">Nº de Tanques</label>
+                    <input type="number" id="calc-qtd-tanques" value="4" min="1" step="1" />
+                  </div>
+                </div>
+                <div class="stocking-calc-actions">
+                  <button type="button" class="btn btn-outline btn-sm" id="btn-aplicar-calculo-povoamento">Aplicar Quantidade Calculada</button>
+                </div>
               </div>
             </div>
           </section>
@@ -186,7 +262,157 @@
           </div>
         </header>
 
+        <div id="report-filter-bar" class="md-card report-filter-bar no-print">
+          <div class="field-grid">
+            <div class="field">
+              <label for="filter-report-fase">Filtrar por Fase</label>
+              <select id="filter-report-fase">
+                <option value="">Todas as fases</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="filter-report-sem-ini">Semana Inicial</label>
+              <input type="number" id="filter-report-sem-ini" min="1" step="1" placeholder="1" />
+            </div>
+            <div class="field">
+              <label for="filter-report-sem-fim">Semana Final</label>
+              <input type="number" id="filter-report-sem-fim" min="1" step="1" placeholder="Todas" />
+            </div>
+            <div class="field">
+              <label for="filter-report-viveiro">Viveiro (Campo / Água)</label>
+              <select id="filter-report-viveiro">
+                <option value="">Todos os viveiros</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="filter-report-visao">Módulo / Visão</label>
+              <select id="filter-report-visao">
+                <option value="tudo">Tudo</option>
+                <option value="zootecnico">Zootécnico (Fases)</option>
+                <option value="campo">Manejo de Campo</option>
+                <option value="financeiro">Financeiro &amp; DRE</option>
+                <option value="agua">Qualidade da Água</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="filter-report-granularidade">Agrupamento dos Gráficos</label>
+              <select id="filter-report-granularidade">
+                <option value="semana">Por Semana</option>
+                <option value="mes">Por Mês</option>
+              </select>
+            </div>
+          </div>
+          <div class="stocking-calc-actions" style="margin-top: 0.6rem;">
+            <span id="report-filter-summary" class="plan-item-pill plan-item-pill--example">Exibindo todas as fases e módulos</span>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-reset-report-filters">Limpar Filtros</button>
+          </div>
+        </div>
+
         <div id="report-kpi-grid" class="kpi-grid" data-pdf-section="kpis"></div>
+
+        <section class="md-card is-hidden" id="report-field-comparison-card" data-pdf-section="field-comparison">
+          <div class="card-header">
+            <div class="card-title-group">
+              <div>
+                <h2 class="card-title">Confronto Projetado vs. Realizado (Campo)</h2>
+                <p class="card-subtitle">Estoque vivo real, consumo acumulado, biomassa real e FCA Real vs. Projetada</p>
+              </div>
+            </div>
+          </div>
+          <div id="report-field-comparison"></div>
+        </section>
+
+        <section class="md-card is-hidden" id="report-consolidated-card" data-pdf-section="consolidated">
+          <div class="card-header">
+            <div class="card-title-group">
+              <div>
+                <h2 class="card-title">Resumo Executivo Consolidado (DRE, Desembolso, Vendas &amp; Água)</h2>
+                <p class="card-subtitle">Visão integrada do ciclo para prestação de contas e impressão PDF offline</p>
+              </div>
+            </div>
+          </div>
+          <div id="report-consolidated"></div>
+        </section>
+
+        <!-- Novos Gráficos por Módulo na Seção de Relatórios & Gráficos -->
+        <div class="charts-grid" id="report-extra-charts-campo-vendas" data-pdf-section="extra-charts-1">
+          <section class="md-card" id="report-card-campo-chart">
+            <div class="card-header">
+              <div class="card-title-group">
+                <div>
+                  <h2 class="card-title">Campo: Consumo Projetado vs. Realizado (kg)</h2>
+                  <p class="card-subtitle">Comparativo semanal filtrado por semana e viveiro</p>
+                </div>
+              </div>
+            </div>
+            <div id="report-campo-chart"></div>
+          </section>
+
+          <section class="md-card" id="report-card-vendas-chart">
+            <div class="card-header">
+              <div class="card-title-group">
+                <div>
+                  <h2 class="card-title">Vendas &amp; Despescas por Comprador</h2>
+                  <p class="card-subtitle">Faturamento realizado por entrega (R$)</p>
+                </div>
+              </div>
+            </div>
+            <div id="report-vendas-chart"></div>
+          </section>
+        </div>
+
+        <div class="charts-grid" id="report-extra-charts-fin" data-pdf-section="extra-charts-2">
+          <section class="md-card" id="report-card-dre-chart">
+            <div class="card-header">
+              <div class="card-title-group">
+                <div>
+                  <h2 class="card-title">DRE: Distribuição dos 9 Centros de Custo</h2>
+                  <p class="card-subtitle">Participação percentual de cada centro no custo projetado</p>
+                </div>
+              </div>
+            </div>
+            <div id="report-dre-chart"></div>
+          </section>
+
+          <section class="md-card" id="report-card-cashflow-chart">
+            <div class="card-header">
+              <div class="card-title-group">
+                <div>
+                  <h2 class="card-title">Desembolso Mensal: Projetado vs. Real</h2>
+                  <p class="card-subtitle">Evolução mês a mês do fluxo de caixa (R$)</p>
+                </div>
+              </div>
+            </div>
+            <div id="report-cashflow-chart"></div>
+          </section>
+        </div>
+
+        <div class="charts-grid" id="report-extra-charts-agua" data-pdf-section="extra-charts-3">
+          <section class="md-card" id="report-card-water-status-chart">
+            <div class="card-header">
+              <div class="card-title-group">
+                <div>
+                  <h2 class="card-title">Qualidade da Água: Distribuição de Status</h2>
+                  <p class="card-subtitle">Leituras Ideal, Atenção e Crítico (filtrável por viveiro)</p>
+                </div>
+              </div>
+            </div>
+            <div id="report-water-status-chart"></div>
+          </section>
+
+          <section class="md-card" id="report-card-water-trend-chart">
+            <div class="card-header">
+              <div class="card-title-group">
+                <div>
+                  <h2 class="card-title">Qualidade da Água: Tendência (pH / O₂D / Temp.)</h2>
+                  <p class="card-subtitle">Últimas medições registradas nos tanques</p>
+                </div>
+              </div>
+              <select id="report-water-param-select" aria-label="Parâmetro de tendência da água"></select>
+            </div>
+            <div id="report-water-trend-chart"></div>
+          </section>
+        </div>
 
         <!-- Viabilidade Financeira (ROI) + Previsão em Sacos -->
         <div class="charts-grid" data-pdf-group="roi-bags" data-pdf-break="section">
@@ -244,6 +470,312 @@
         <div id="report-tables-container" class="report-section-stack"></div>
       </section>
 
+      <!-- TAB 2B: MANEJO DE CAMPO (M02) -->
+      <section id="tab-field" class="tab-page" aria-label="Manejo real de campo">
+        <header class="page-header">
+          <div>
+            <h1>Acompanhamento Real de Campo</h1>
+            <p>Registre tratos diários (Seg–Dom), mortalidade e biometria semanal para confrontar FCA Projetado vs. Real.</p>
+          </div>
+          <div class="header-actions">
+            <button type="button" class="btn btn-primary" id="btn-salvar-campo">Salvar Semana</button>
+          </div>
+        </header>
+
+        <div id="field-kpi-grid" class="kpi-grid"></div>
+
+        <section class="md-card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <div>
+                <h2 class="card-title">Apontamento Semanal de Arraçoamento (kg)</h2>
+                <p class="card-subtitle" id="field-meta-dia-hint">Selecione a semana e o viveiro para lançar os tratos diários</p>
+              </div>
+            </div>
+            <span id="field-desvio-badge" class="plan-item-pill plan-item-pill--example">Sem apontamento</span>
+          </div>
+
+          <div class="field-grid field-selectors-row">
+            <div class="field">
+              <label for="field-semana-select">Semana de Criação</label>
+              <select id="field-semana-select"></select>
+            </div>
+            <div class="field">
+              <label for="field-viveiro-select">Viveiro / Tanque</label>
+              <select id="field-viveiro-select"></select>
+            </div>
+          </div>
+
+          <div id="field-daily-grid" class="field-daily-grid"></div>
+          <div id="field-semana-resumo" class="bags-total-bar"></div>
+        </section>
+
+        <section class="md-card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <div>
+                <h2 class="card-title">Mortalidade &amp; Biometria Semanal</h2>
+                <p class="card-subtitle">Atualiza o estoque vivo do lote, ganho de biomassa real e FCA real</p>
+              </div>
+            </div>
+          </div>
+          <div class="field-grid">
+            <div class="field">
+              <label for="field-mortalidade-fase">Mortalidade na Semana (peixes)</label>
+              <input type="number" id="field-mortalidade-fase" min="0" step="1" placeholder="0" />
+            </div>
+            <div class="field">
+              <label for="field-data-biometria">Data da Biometria</label>
+              <input type="date" id="field-data-biometria" />
+            </div>
+            <div class="field">
+              <label for="field-peso-medio-real">Peso Médio Real — PM (g)</label>
+              <input type="number" id="field-peso-medio-real" min="0" step="0.1" placeholder="Ex.: 120.5" />
+            </div>
+          </div>
+        </section>
+
+        <section class="md-card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <div>
+                <h2 class="card-title">Confronto Semanal: Projetado vs. Realizado</h2>
+                <p class="card-subtitle">Semanas com apontamentos registrados e evolução da conversão alimentar</p>
+              </div>
+            </div>
+          </div>
+          <div id="field-confronto-table"></div>
+        </section>
+      </section>
+
+      <!-- TAB 2C: FINANCEIRO, DRE & VENDAS (M03 / M05) -->
+      <section id="tab-finance" class="tab-page" aria-label="Controladoria financeira e vendas">
+        <header class="page-header">
+          <div>
+            <h1>Controladoria, DRE &amp; Vendas</h1>
+            <p>Cronograma mensal de ração, 9 centros de custo (Projetado vs. Real) e registro de despescas.</p>
+          </div>
+        </header>
+
+        <div id="finance-kpi-grid" class="kpi-grid"></div>
+
+        <!-- Vendas / Despescas (M05) -->
+        <section class="md-card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <div>
+                <h2 class="card-title">Vendas de Peixes &amp; Despescas</h2>
+                <p class="card-subtitle">Baixa automática no estoque vivo do lote e integração com o faturamento real</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="field-grid">
+            <div class="field">
+              <label for="venda-data">Data da Venda</label>
+              <input type="date" id="venda-data" />
+            </div>
+            <div class="field">
+              <label for="venda-comprador">Comprador</label>
+              <input type="text" id="venda-comprador" placeholder="Ex.: Frigorífico Regional" />
+            </div>
+            <div class="field">
+              <label for="venda-peso-kg">Peso Vendido (kg)</label>
+              <input type="number" id="venda-peso-kg" min="0.1" step="0.1" placeholder="Ex.: 1500" />
+            </div>
+            <div class="field">
+              <label for="venda-qtd-peixes">Nº de Peixes (unid.)</label>
+              <input type="number" id="venda-qtd-peixes" min="1" step="1" placeholder="Ex.: 1750" />
+            </div>
+            <div class="field">
+              <label for="venda-preco-kg">Preço (R$/kg)</label>
+              <input type="number" id="venda-preco-kg" min="0" step="0.1" value="20" />
+            </div>
+          </div>
+          <div class="stocking-calc-actions" style="margin-top: 0.75rem;">
+            <button type="button" class="btn btn-primary btn-sm" id="btn-add-venda">+ Registrar Venda</button>
+          </div>
+          <div id="vendas-resumo-bar" class="bags-total-bar" style="margin-top: 0.85rem;"></div>
+          <div id="vendas-tabela-container"></div>
+        </section>
+
+        <!-- Cronograma Mensal de Ração -->
+        <section class="md-card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <div>
+                <h2 class="card-title">Cronograma Mensal de Custo do Arraçoamento</h2>
+                <p class="card-subtitle">Consolidação mês a mês (Projetado vs. Real)</p>
+              </div>
+            </div>
+          </div>
+          <div id="finance-cronograma-racao"></div>
+        </section>
+
+        <!-- DRE 9 Centros de Custo -->
+        <section class="md-card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <div>
+                <h2 class="card-title">DRE do Lote — 9 Centros de Custo</h2>
+                <p class="card-subtitle">Ração (automática) + Alevinos, Mão de Obra, Energia, Combustível, Manutenção, Medicamentos, Administração e Outros</p>
+              </div>
+            </div>
+          </div>
+
+          <div id="finance-dre-table"></div>
+
+          <div class="lote-subpanel" style="margin-top: 1rem;">
+            <div class="lote-subpanel-head">
+              <div>
+                <h3 class="lote-subpanel-title">Lançar Custo (Único ou Recorrente)</h3>
+                <p class="lote-subpanel-sub">Preencha "Até Mês" para replicar automaticamente custos mensais (ex.: Mês 1 ao 7)</p>
+              </div>
+            </div>
+            <div class="field-grid">
+              <div class="field">
+                <label for="custo-categoria">Centro de Custo</label>
+                <select id="custo-categoria"></select>
+              </div>
+              <div class="field">
+                <label for="custo-tipo">Tipo</label>
+                <select id="custo-tipo">
+                  <option value="projetado">Projetado</option>
+                  <option value="real">Real</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="custo-descricao">Descrição</label>
+                <input type="text" id="custo-descricao" placeholder="Ex.: Salário tratador / Energia" />
+              </div>
+              <div class="field">
+                <label for="custo-mes">Mês Inicial</label>
+                <input type="number" id="custo-mes" min="1" max="24" value="1" />
+              </div>
+              <div class="field">
+                <label for="custo-mes-fim">Até Mês (opcional)</label>
+                <input type="number" id="custo-mes-fim" min="1" max="24" placeholder="Ex.: 7" />
+              </div>
+              <div class="field">
+                <label for="custo-valor">Valor Mensal (R$)</label>
+                <input type="number" id="custo-valor" min="0.01" step="0.01" placeholder="Ex.: 1800" />
+              </div>
+            </div>
+            <div class="stocking-calc-actions" style="margin-top: 0.65rem;">
+              <button type="button" class="btn btn-tonal btn-sm" id="btn-add-custo">+ Lançar Custo</button>
+            </div>
+          </div>
+
+          <div id="finance-lancamentos-list" style="margin-top: 0.9rem;"></div>
+        </section>
+
+        <!-- Fluxo de Desembolso, Juros Compostos & Investidor (M04) -->
+        <section class="md-card" id="finance-cashflow-section">
+          <div class="card-header">
+            <div class="card-title-group">
+              <div>
+                <h2 class="card-title">Fluxo de Desembolso, Juros Compostos &amp; Investidor</h2>
+                <p class="card-subtitle">Necessidade mensal de capital de giro, juros sobre aportes, repasse (%) e ROI Bruto vs. Ajustado</p>
+              </div>
+            </div>
+            <button type="button" class="btn btn-tonal btn-sm" id="btn-save-cashflow">Salvar Parâmetros</button>
+          </div>
+
+          <div class="field-grid" style="margin-bottom: 0.9rem;">
+            <div class="field">
+              <label for="cashflow-taxa-juros">Taxa de Juros Mensal (% a.m.)</label>
+              <input type="number" id="cashflow-taxa-juros" min="0" step="0.1" value="2.0" />
+            </div>
+            <div class="field">
+              <label for="cashflow-repasse-pct">Repasse do Resultado ao Investidor (%)</label>
+              <input type="number" id="cashflow-repasse-pct" min="0" max="100" step="0.5" value="5.0" />
+            </div>
+          </div>
+
+          <div id="cashflow-roi-grid" class="roi-grid" style="margin-bottom: 0.9rem;"></div>
+          <div id="cashflow-matrix-table"></div>
+        </section>
+      </section>
+
+      <!-- TAB 2D: QUALIDADE DA ÁGUA (M06) -->
+      <section id="tab-water" class="tab-page" aria-label="Monitoramento de qualidade da água">
+        <header class="page-header">
+          <div>
+            <h1>Monitoramento de Qualidade da Água</h1>
+            <p>11 parâmetros físico-químicos por viveiro (TE 01..N) com alertas zootécnicos Ideal, Atenção e Crítico.</p>
+          </div>
+          <div class="header-actions">
+            <button type="button" class="btn btn-outline" id="btn-export-water-csv">CSV Água</button>
+          </div>
+        </header>
+
+        <div id="water-kpi-grid" class="kpi-grid"></div>
+
+        <section class="md-card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <div>
+                <h2 class="card-title">Saúde Hídrica por Viveiro (TE 01..N)</h2>
+                <p class="card-subtitle">Semáforo consolidado com cor, ícone e rótulo acessível</p>
+              </div>
+            </div>
+          </div>
+          <div id="water-viveiros-health" class="roi-grid"></div>
+        </section>
+
+        <section class="md-card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <div>
+                <h2 class="card-title">Lançamento Rápido de Medição</h2>
+                <p class="card-subtitle" id="water-param-ref-hint">Selecione um parâmetro para ver a referência</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="field-grid">
+            <div class="field">
+              <label for="water-viveiro-select">Viveiro / Tanque</label>
+              <select id="water-viveiro-select"></select>
+            </div>
+            <div class="field">
+              <label for="water-data">Data</label>
+              <input type="date" id="water-data" />
+            </div>
+            <div class="field">
+              <label for="water-periodo">Período</label>
+              <select id="water-periodo">
+                <option value="inicio">Início do dia</option>
+                <option value="fim">Fim do dia / Tarde</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="water-parametro-select">Parâmetro</label>
+              <select id="water-parametro-select"></select>
+            </div>
+            <div class="field">
+              <label for="water-valor">Valor Medido</label>
+              <input type="number" id="water-valor" step="0.01" placeholder="Ex.: 7.0" />
+            </div>
+          </div>
+          <div class="stocking-calc-actions" style="margin-top: 0.75rem;">
+            <button type="button" class="btn btn-primary btn-sm" id="btn-add-water">+ Registrar Leitura</button>
+          </div>
+        </section>
+
+        <section class="md-card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <div>
+                <h2 class="card-title">Histórico de Medições</h2>
+                <p class="card-subtitle">Leituras ordenadas da mais recente para a mais antiga</p>
+              </div>
+            </div>
+          </div>
+          <div id="water-tabela-container"></div>
+        </section>
+      </section>
+
       <!-- TAB 3: APARÊNCIA & DADOS -->
       <section id="tab-settings" class="tab-page" aria-label="Aparência e dados">
         <header class="page-header">
@@ -292,6 +824,18 @@
     <button type="button" class="nav-item active" data-tab="tab-editor">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z" /></svg>
       <span>Planejamento</span>
+    </button>
+    <button type="button" class="nav-item" data-tab="tab-field">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" /></svg>
+      <span>Campo</span>
+    </button>
+    <button type="button" class="nav-item" data-tab="tab-finance">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23" /><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" /></svg>
+      <span>Financeiro</span>
+    </button>
+    <button type="button" class="nav-item" data-tab="tab-water">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" /></svg>
+      <span>Água</span>
     </button>
     <button type="button" class="nav-item" data-tab="tab-report">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" /></svg>
@@ -348,6 +892,14 @@
         <label class="pdf-check-item">
           <input type="checkbox" name="pdf-sec" value="kpis" checked />
           <span>Resumo Executivo (KPIs do Lote)</span>
+        </label>
+        <label class="pdf-check-item">
+          <input type="checkbox" name="pdf-sec" value="field-comparison" checked />
+          <span>Confronto Projetado vs. Realizado (Campo)</span>
+        </label>
+        <label class="pdf-check-item">
+          <input type="checkbox" name="pdf-sec" value="consolidated" checked />
+          <span>Consolidado DRE, Desembolso, Vendas &amp; Água</span>
         </label>
         <label class="pdf-check-item">
           <input type="checkbox" name="pdf-sec" value="roi" checked />

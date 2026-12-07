@@ -1,3 +1,5 @@
+import { PARAMETROS_AGUA, classificarParametroAgua } from '../domain/waterQuality.js';
+import { renderBarListChart, renderDualBarSvgChart, renderLineTrendSvgChart } from './charts.js';
 import { Dom, Formatador } from './dom.js';
 
 /**
@@ -6,6 +8,27 @@ import { Dom, Formatador } from './dom.js';
 export class RelatorioRenderer {
   constructor() {
     this.kpiContainer = Dom.porId('report-kpi-grid');
+    this.fieldCompCard = document.getElementById('report-field-comparison-card');
+    this.fieldCompContainer = document.getElementById('report-field-comparison');
+    this.consolidatedCard = document.getElementById('report-consolidated-card');
+    this.consolidatedContainer = document.getElementById('report-consolidated');
+    this.filterFaseSelect = document.getElementById('filter-report-fase');
+    this.filterSemIniInput = document.getElementById('filter-report-sem-ini');
+    this.filterSemFimInput = document.getElementById('filter-report-sem-fim');
+    this.filterViveiroSelect = document.getElementById('filter-report-viveiro');
+    this.filterVisaoSelect = document.getElementById('filter-report-visao');
+    this.filterGranularidadeSelect = document.getElementById('filter-report-granularidade');
+    this.btnResetFiltros = document.getElementById('btn-reset-report-filters');
+    this.filterSummaryBadge = document.getElementById('report-filter-summary');
+    this.reportCampoChart = document.getElementById('report-campo-chart');
+    this.reportVendasChart = document.getElementById('report-vendas-chart');
+    this.reportDreChart = document.getElementById('report-dre-chart');
+    this.reportCashflowChart = document.getElementById('report-cashflow-chart');
+    this.reportWaterStatusChart = document.getElementById('report-water-status-chart');
+    this.reportWaterTrendChart = document.getElementById('report-water-trend-chart');
+    this.reportWaterParamSelect = document.getElementById('report-water-param-select');
+    this._onFilterChange = null;
+    this._estadoBruto = null;
     this.roiContainer = Dom.porId('report-roi-container');
     this.bagsContainer = Dom.porId('report-bags-container');
     this.costChartContainer = Dom.porId('report-cost-chart');
@@ -14,18 +37,428 @@ export class RelatorioRenderer {
     this.reportSubtitle = Dom.porId('report-project-subtitle');
   }
 
-  exibir(dadosEntrada, periodosCompletos, resumo) {
+  aoFiltrar(callback) {
+    this._onFilterChange = callback;
+    [
+      this.filterFaseSelect,
+      this.filterSemIniInput,
+      this.filterSemFimInput,
+      this.filterViveiroSelect,
+      this.filterVisaoSelect,
+      this.filterGranularidadeSelect,
+    ]
+      .filter(Boolean)
+      .forEach((el) => {
+        el.addEventListener('input', () => this.aplicarFiltros());
+        el.addEventListener('change', () => this.aplicarFiltros());
+      });
+
+    this.btnResetFiltros?.addEventListener('click', () => {
+      if (this.filterFaseSelect) this.filterFaseSelect.value = '';
+      if (this.filterSemIniInput) this.filterSemIniInput.value = '';
+      if (this.filterSemFimInput) this.filterSemFimInput.value = '';
+      if (this.filterViveiroSelect) this.filterViveiroSelect.value = '';
+      if (this.filterVisaoSelect) this.filterVisaoSelect.value = 'tudo';
+      if (this.filterGranularidadeSelect) this.filterGranularidadeSelect.value = 'semana';
+      this.aplicarFiltros();
+    });
+
+    if (this.reportWaterParamSelect && this.reportWaterParamSelect.options.length === 0) {
+      PARAMETROS_AGUA.forEach((p) => {
+        const opt = document.createElement('option');
+        opt.value = p.id;
+        opt.textContent = p.unidade ? `${p.nome} (${p.unidade})` : p.nome;
+        this.reportWaterParamSelect.appendChild(opt);
+      });
+    }
+    this.reportWaterParamSelect?.addEventListener('change', () => {
+      if (this._estadoBruto?.consolidado) {
+        this._renderizarGraficosAguaRelatorio(this._estadoBruto.consolidado.medicoesAgua || []);
+      }
+    });
+  }
+
+  popularFiltros(periodosCompletos = [], viveiros = []) {
+    if (this.filterFaseSelect) {
+      const atual = this.filterFaseSelect.value;
+      this.filterFaseSelect.innerHTML = '<option value="">Todas as fases</option>';
+      periodosCompletos.forEach((p) => {
+        const opt = document.createElement('option');
+        opt.value = p.nomePeríodo;
+        opt.textContent = p.nomePeríodo;
+        if (p.nomePeríodo === atual) opt.selected = true;
+        this.filterFaseSelect.appendChild(opt);
+      });
+    }
+    if (this.filterViveiroSelect) {
+      const atualV = this.filterViveiroSelect.value;
+      this.filterViveiroSelect.innerHTML = '<option value="">Todos os viveiros</option>';
+      viveiros.forEach((v) => {
+        const opt = document.createElement('option');
+        opt.value = v.id;
+        opt.textContent = v.codigo;
+        if (v.id === atualV) opt.selected = true;
+        this.filterViveiroSelect.appendChild(opt);
+      });
+    }
+  }
+
+  obterFiltros() {
+    return {
+      fase: this.filterFaseSelect?.value || '',
+      semIni: Number.parseInt(this.filterSemIniInput?.value || '', 10) || null,
+      semFim: Number.parseInt(this.filterSemFimInput?.value || '', 10) || null,
+      viveiroId: this.filterViveiroSelect?.value || '',
+      visao: this.filterVisaoSelect?.value || 'tudo',
+      granularidade: this.filterGranularidadeSelect?.value || 'semana',
+    };
+  }
+
+  aplicarFiltros() {
+    if (!this._estadoBruto) return;
+    if (typeof this._onFilterChange === 'function') {
+      this._onFilterChange(this.obterFiltros());
+    }
+  }
+
+  exibir(
+    dadosEntrada,
+    periodosCompletos,
+    resumo,
+    campoResultado = null,
+    consolidado = null,
+    viveiros = [],
+    filtros = null
+  ) {
+    this._estadoBruto = { dadosEntrada, periodosCompletos, resumo, campoResultado, consolidado, viveiros };
+    this.popularFiltros(periodosCompletos, viveiros);
+
+    const f = filtros || this.obterFiltros();
+    const periodosFiltrados = periodosCompletos
+      .filter((p) => !f.fase || p.nomePeríodo === f.fase)
+      .map((p) => ({
+        ...p,
+        fases: p.fases.filter((fase) => {
+          const sem = fase.semanaDeCriacao;
+          if (f.semIni && sem < f.semIni) return false;
+          if (f.semFim && sem > f.semFim) return false;
+          return true;
+        }),
+      }))
+      .filter((p) => p.fases.length > 0);
+
+    const custoFiltradoTotal = periodosFiltrados.reduce(
+      (acc, p) => acc + p.fases.reduce((s, fa) => s + (fa.custo.custoProjetadoDaRação || 0), 0),
+      0
+    );
+    const custosPorPeriodoFiltrado = periodosFiltrados.map((p) => {
+      const custo = p.fases.reduce((s, fa) => s + (fa.custo.custoProjetadoDaRação || 0), 0);
+      return {
+        nome: p.nomePeríodo,
+        custo,
+        percentual: custoFiltradoTotal > 0 ? (custo / custoFiltradoTotal) * 100 : 0,
+        semanas: p.fases.length,
+      };
+    });
+    const serieSemanalFiltrada = periodosFiltrados.flatMap((p) =>
+      p.fases.map((fa) => ({
+        semana: fa.semanaDeCriacao,
+        consumoKg: fa.consumoDeRação.semanalProjetado,
+        biomassaKg: fa.ganhoBiomassa.projetadaSemanaKg,
+        custo: fa.custo.custoProjetadoDaRação,
+      }))
+    );
+
+    const fasesFiltradasFlat = periodosFiltrados.flatMap((p) => p.fases);
+    const consumoFiltradoKg = fasesFiltradasFlat.reduce(
+      (acc, fa) => acc + (fa.consumoDeRação.semanalProjetado || 0),
+      0
+    );
+    const biomassaFiltradaKg = fasesFiltradasFlat.reduce(
+      (acc, fa) => acc + (fa.ganhoBiomassa.projetadaSemanaKg || 0),
+      0
+    );
+    const diasFiltrados = fasesFiltradasFlat.reduce((acc, fa) => acc + (fa.diasDaFase || 0), 0);
+    const resumoFiltrado = {
+      ...resumo,
+      totalSemanas: fasesFiltradasFlat.length,
+      totalDias: diasFiltrados,
+      consumoTotalKg: consumoFiltradoKg,
+      biomassaTotalKg: biomassaFiltradaKg,
+      custoTotalReais: custoFiltradoTotal,
+      custoPorKgPeixe: biomassaFiltradaKg > 0 ? custoFiltradoTotal / biomassaFiltradaKg : 0,
+      conversaoGlobal: biomassaFiltradaKg > 0 ? consumoFiltradoKg / biomassaFiltradaKg : 0,
+      pesoFinalGramas: fasesFiltradasFlat.at(-1)?.peso.ate ?? 0,
+    };
+
+    if (this.filterSummaryBadge) {
+      const partes = [`${fasesFiltradasFlat.length} de ${resumo.totalSemanas} sem.`];
+      if (f.fase) partes.push(`Fase: ${f.fase}`);
+      if (f.viveiroId) {
+        const viv = viveiros.find((v) => v.id === f.viveiroId);
+        if (viv) partes.push(`Viveiro: ${viv.codigo}`);
+      }
+      if (f.visao && f.visao !== 'tudo') partes.push(`Visão: ${f.visao}`);
+      this.filterSummaryBadge.textContent = `Exibindo: ${partes.join(' · ')}`;
+    }
+
     const mortTxt = dadosEntrada.mortalidadePct
       ? ` · ${Formatador.numero(dadosEntrada.mortalidadePct, 1)}% mort. (${Formatador.inteiro(resumo.peixesFinais)} vivos)`
       : '';
-    this.reportSubtitle.textContent = `${dadosEntrada.nomeProjeto} · ${Formatador.inteiro(dadosEntrada.qtdPeixes)} peixes${mortTxt} · ${resumo.totalSemanas} sem. (${resumo.totalDias} dias)`;
+    this.reportSubtitle.textContent = `${dadosEntrada.nomeProjeto} · ${Formatador.inteiro(dadosEntrada.qtdPeixes)} peixes${mortTxt} · ${resumoFiltrado.totalSemanas} sem. (${resumoFiltrado.totalDias} dias)`;
 
-    this.renderizarKpis(resumo);
+    this.renderizarKpis(resumoFiltrado);
+    this.renderizarConfrontoCampo(campoResultado);
+    this.renderizarConsolidado(consolidado);
+    this.renderizarGraficosModulos(campoResultado, consolidado, f, dadosEntrada.diasPorFase || 7);
     this.renderizarRoi(resumo);
     this.renderizarSacos(resumo);
-    this.renderizarGraficoCustos(resumo.custosPorPeriodo);
-    this.renderizarGraficoSemanal(resumo.serieSemanal);
-    this.renderizarTabelas(periodosCompletos);
+    this.renderizarGraficoCustos(custosPorPeriodoFiltrado);
+    this.renderizarGraficoSemanal(serieSemanalFiltrada, f.granularidade, dadosEntrada.diasPorFase || 7);
+    this.renderizarTabelas(periodosFiltrados);
+    this._aplicarVisibilidadePorVisao(f.visao);
+  }
+
+  _agruparPorMes(itens, diasPorSemana, getSemana, mapItem) {
+    const mapa = new Map();
+    const dias = Math.max(1, Number(diasPorSemana) || 7);
+    for (const it of itens) {
+      const mes = Math.floor((Math.max(1, Number(getSemana(it)) || 1) - 1) * dias / 30) + 1;
+      const atual = mapa.get(mes) || { mes, a: 0, b: 0 };
+      const vals = mapItem(it);
+      atual.a += vals.a;
+      atual.b += vals.b;
+      mapa.set(mes, atual);
+    }
+    return [...mapa.values()].sort((x, y) => x.mes - y.mes);
+  }
+
+  renderizarGraficosModulos(campoResultado, consolidado, filtros, diasPorFase = 7) {
+    const semanas = (campoResultado?.semanas || []).filter((s) => {
+      if (filtros?.semIni && s.semana < filtros.semIni) return false;
+      if (filtros?.semFim && s.semana > filtros.semFim) return false;
+      return true;
+    });
+
+    const dadosCampo =
+      filtros?.granularidade === 'mes'
+        ? this._agruparPorMes(
+            semanas,
+            diasPorFase,
+            (s) => s.semana,
+            (s) => ({ a: s.consumoProjetadoKg, b: s.consumoRealKg })
+          ).map((m) => ({ label: `M${String(m.mes).padStart(2, '0')}`, left: m.a, right: m.b }))
+        : semanas.map((s) => ({
+            label: `S${s.semana}`,
+            left: s.consumoProjetadoKg,
+            right: s.consumoRealKg,
+          }));
+
+    renderDualBarSvgChart(this.reportCampoChart, dadosCampo, {
+      leftLabel: 'Projetado',
+      rightLabel: 'Realizado',
+      unit: 'kg',
+      emptyMessage: 'Sem períodos no filtro.',
+    });
+
+    const vendas = consolidado?.vendas || [];
+    renderBarListChart(
+      this.reportVendasChart,
+      vendas.map((v, idx) => {
+        const fat = Number(v.faturamento) || (Number(v.pesoTotalKg) || 0) * (Number(v.precoVendaKg) || 0);
+        return {
+          label: `${v.comprador || `Venda #${idx + 1}`} (${v.data || '—'})`,
+          value: fat,
+          valueLabel: `${Formatador.moeda(fat)} · ${Formatador.numero(v.pesoTotalKg, 1)} kg`,
+        };
+      }),
+      'Nenhuma venda registrada neste lote.'
+    );
+
+    const dre = consolidado?.dre;
+    renderBarListChart(
+      this.reportDreChart,
+      (dre?.centros || [])
+        .filter((c) => c.projetado > 0 || c.real > 0)
+        .map((c) => ({
+          label: c.label,
+          value: c.projetado,
+          percent: c.pctProjetado,
+          valueLabel: `${Formatador.moeda(c.projetado)} (${Formatador.percentual(c.pctProjetado)})`,
+        })),
+      'Sem custos lançados na DRE.'
+    );
+
+    const fluxo = consolidado?.fluxo;
+    renderDualBarSvgChart(
+      this.reportCashflowChart,
+      (fluxo?.comparativoMensal || []).map((m) => ({
+        label: `M${String(m.mes).padStart(2, '0')}`,
+        left: m.desembolsoProjetado,
+        right: m.desembolsoReal,
+      })),
+      { leftLabel: 'Projetado', rightLabel: 'Realizado', unit: 'R$', emptyMessage: 'Sem desembolsos.' }
+    );
+
+    this._renderizarGraficosAguaRelatorio(consolidado?.medicoesAgua || []);
+  }
+
+  _renderizarGraficosAguaRelatorio(medicoes) {
+    let ideal = 0;
+    let atencao = 0;
+    let critico = 0;
+    for (const m of medicoes) {
+      const cls = classificarParametroAgua(m.parametro, m.valor);
+      if (cls.severidade === 'ideal') ideal += 1;
+      else if (cls.severidade === 'atencao') atencao += 1;
+      else if (cls.severidade === 'critico') critico += 1;
+    }
+    const total = Math.max(ideal + atencao + critico, 1);
+    renderBarListChart(
+      this.reportWaterStatusChart,
+      medicoes.length
+        ? [
+            { label: 'Ideal (✓)', value: ideal, percent: (ideal / total) * 100, valueLabel: `${ideal}`, color: '#16a34a' },
+            { label: 'Atenção (!)', value: atencao, percent: (atencao / total) * 100, valueLabel: `${atencao}`, color: '#f59e0b' },
+            { label: 'Crítico (⚠)', value: critico, percent: (critico / total) * 100, valueLabel: `${critico}`, color: '#dc2626' },
+          ]
+        : [],
+      'Sem medições de água no filtro selecionado.'
+    );
+
+    const paramId = this.reportWaterParamSelect?.value || 'ph';
+    const paramMeta = PARAMETROS_AGUA.find((p) => p.id === paramId);
+    const filtradas = medicoes.filter((m) => m.parametro === paramId).slice(-15);
+    renderLineTrendSvgChart(
+      this.reportWaterTrendChart,
+      filtradas.map((m) => ({ label: (m.data || '').slice(5) || '—', value: Number(m.valor) || 0 })),
+      {
+        label: paramMeta ? `${paramMeta.nome}${paramMeta.unidade ? ` (${paramMeta.unidade})` : ''}` : paramId,
+        emptyMessage: 'Registre ao menos 2 leituras deste parâmetro.',
+      }
+    );
+  }
+
+  _aplicarVisibilidadePorVisao(visao = 'tudo') {
+    const showZoo = visao === 'tudo' || visao === 'zootecnico';
+    const showCampo = visao === 'tudo' || visao === 'campo';
+    const showFin = visao === 'tudo' || visao === 'financeiro';
+    const showAgua = visao === 'tudo' || visao === 'agua';
+
+    document
+      .querySelectorAll('[data-pdf-group="roi-bags"], [data-pdf-section="global-charts"], #report-tables-container')
+      .forEach((el) => el.classList.toggle('is-hidden', !showZoo));
+
+    document.getElementById('report-extra-charts-campo-vendas')?.classList.toggle('is-hidden', !showCampo && !showFin);
+    document.getElementById('report-card-campo-chart')?.classList.toggle('is-hidden', !showCampo);
+    document.getElementById('report-card-vendas-chart')?.classList.toggle('is-hidden', !showFin);
+    document.getElementById('report-extra-charts-fin')?.classList.toggle('is-hidden', !showFin);
+    document.getElementById('report-extra-charts-agua')?.classList.toggle('is-hidden', !showAgua);
+
+    if (this.fieldCompCard && this._estadoBruto?.campoResultado?.resumoCampo?.semanasComApontamento > 0) {
+      this.fieldCompCard.classList.toggle('is-hidden', !showCampo);
+    }
+    if (this.consolidatedCard && this._estadoBruto?.consolidado) {
+      this.consolidatedCard.classList.toggle('is-hidden', !showFin && !showAgua && visao !== 'tudo');
+    }
+  }
+
+  renderizarConfrontoCampo(campoResultado) {
+    if (!this.fieldCompCard || !this.fieldCompContainer) return;
+    const rc = campoResultado?.resumoCampo;
+    if (!rc || rc.semanasComApontamento <= 0) {
+      this.fieldCompCard.classList.add('is-hidden');
+      Dom.limpar(this.fieldCompContainer);
+      return;
+    }
+
+    this.fieldCompCard.classList.remove('is-hidden');
+    Dom.limpar(this.fieldCompContainer);
+
+    const grid = Dom.criar('div', '', 'roi-grid');
+    const itens = [
+      {
+        label: 'Estoque Vivo Real',
+        val: `${Formatador.inteiro(rc.peixesVivosAtual)} peixes`,
+        sub: `Sobrevivência: ${Formatador.percentual(rc.sobrevivenciaPct)} · Mort.: ${Formatador.inteiro(rc.mortalidadeTotal)}`,
+      },
+      {
+        label: 'Consumo Real vs. Projetado',
+        val: `${Formatador.numero(rc.consumoRealTotalKg, 1)} kg`,
+        sub: `${Formatador.percentual(rc.pctRealizadoGeral)} de ${Formatador.numero(rc.consumoProjetadoTotalKg, 1)} kg (${Formatador.moeda(rc.custoRealTotal)})`,
+      },
+      {
+        label: 'Peso Médio & Biomassa Real',
+        val: `${Formatador.numero(rc.biomassaRealAtualKg, 1)} kg`,
+        sub: `PM atual: ${Formatador.numero(rc.pesoMedioAtualG, 1)} g`,
+      },
+      {
+        label: 'FCA Real vs. Projetada',
+        val: rc.fcaRealGlobal > 0 ? Formatador.numero(rc.fcaRealGlobal, 2) : '—',
+        sub: `FCA Projetada: ${Formatador.numero(rc.fcaProjetadaGlobal, 2)}`,
+      },
+    ];
+
+    itens.forEach((it) => {
+      const box = Dom.criar('div', '', 'roi-box');
+      box.append(
+        Dom.criar('span', it.label, 'roi-label'),
+        Dom.criar('strong', it.val, 'roi-val'),
+        Dom.criar('span', it.sub, 'roi-sub')
+      );
+      grid.appendChild(box);
+    });
+
+    this.fieldCompContainer.appendChild(grid);
+  }
+
+  renderizarConsolidado(consolidado) {
+    if (!this.consolidatedCard || !this.consolidatedContainer) return;
+    if (!consolidado) {
+      this.consolidatedCard.classList.add('is-hidden');
+      Dom.limpar(this.consolidatedContainer);
+      return;
+    }
+
+    this.consolidatedCard.classList.remove('is-hidden');
+    Dom.limpar(this.consolidatedContainer);
+    const { dre, resumoVendas, fluxo, saudeAgua } = consolidado;
+    const grid = Dom.criar('div', '', 'roi-grid');
+
+    const itens = [
+      {
+        label: 'DRE do Lote (9 Centros)',
+        val: Formatador.moeda(dre.totalGeralProjetado),
+        sub: `Real: ${Formatador.moeda(dre.totalGeralReal)} · Resultado Proj.: ${Formatador.moeda(dre.resultadoProjetado)}`,
+      },
+      {
+        label: 'Vendas & Despescas',
+        val: Formatador.moeda(resumoVendas.faturamentoTotal),
+        sub: `${Formatador.inteiro(resumoVendas.qtdPeixesVendidos)} peixes · ${Formatador.numero(resumoVendas.pesoTotalKg, 1)} kg`,
+      },
+      {
+        label: 'Desembolso & Investidor',
+        val: `${Formatador.percentual(fluxo.projetado.roiBrutoPct)} / ${Formatador.percentual(fluxo.projetado.roiComJurosPct)}`,
+        sub: `Aporte c/ juros: ${Formatador.moeda(fluxo.projetado.aporteFinalComJuros)}`,
+      },
+      {
+        label: 'Qualidade da Água',
+        val: `${Formatador.inteiro(saudeAgua.totalMedicoes)} leituras`,
+        sub: `${saudeAgua.totalCriticos} críticas · ${saudeAgua.totalAtencao} atenção`,
+      },
+    ];
+
+    itens.forEach((it) => {
+      const box = Dom.criar('div', '', 'roi-box');
+      box.append(
+        Dom.criar('span', it.label, 'roi-label'),
+        Dom.criar('strong', it.val, 'roi-val'),
+        Dom.criar('span', it.sub, 'roi-sub')
+      );
+      grid.appendChild(box);
+    });
+
+    this.consolidatedContainer.appendChild(grid);
   }
 
   renderizarRoi(resumo) {
@@ -241,7 +674,7 @@ export class RelatorioRenderer {
     }
   }
 
-  renderizarGraficoSemanal(serieSemanal) {
+  renderizarGraficoSemanal(serieSemanal, granularidade = 'semana', diasPorFase = 7) {
     Dom.limpar(this.weeklyChartContainer);
 
     if (!serieSemanal.length) {
@@ -251,30 +684,72 @@ export class RelatorioRenderer {
       return;
     }
 
+    const seriePlot =
+      granularidade === 'mes'
+        ? this._agruparPorMes(
+            serieSemanal,
+            diasPorFase,
+            (s) => s.semana,
+            (s) => ({ a: s.consumoKg, b: s.biomassaKg })
+          ).map((m) => ({
+            label: `M${String(m.mes).padStart(2, '0')}`,
+            consumoKg: m.a,
+            biomassaKg: m.b,
+          }))
+        : serieSemanal.map((s) => ({
+            label: `S${s.semana}`,
+            consumoKg: s.consumoKg,
+            biomassaKg: s.biomassaKg,
+          }));
+
     const maxRaw = Math.max(
       1,
-      ...serieSemanal.flatMap((s) => [s.consumoKg, s.biomassaKg])
+      ...seriePlot.flatMap((s) => [s.consumoKg, s.biomassaKg])
     );
     const maxVal = this.calcularTetoBonito(maxRaw);
     const barGroupW = 50;
     const padLeft = 58;
     const padRight = 14;
-    const svgW = Math.max(360, padLeft + padRight + serieSemanal.length * barGroupW);
+    const svgW = Math.max(320, 12 + padRight + seriePlot.length * barGroupW);
     const svgH = 216;
     const plotH = 152;
     const baseY = 178;
 
     const ns = 'http://www.w3.org/2000/svg';
+    const ySvg = document.createElementNS(ns, 'svg');
+    ySvg.setAttribute('viewBox', `0 0 ${padLeft} ${svgH}`);
+    ySvg.setAttribute('class', 'chart-y-axis-svg');
+    ySvg.style.width = `${padLeft}px`;
+    ySvg.style.height = `${svgH}px`;
+    this.desenharEixoY(ySvg, { padLeft, svgW: padLeft, baseY, plotH, maxVal, unidade: 'kg', passos: 4 });
+
     const svg = document.createElementNS(ns, 'svg');
     svg.setAttribute('viewBox', `0 0 ${svgW} ${svgH}`);
     svg.setAttribute('class', 'week-chart-svg');
+    svg.style.width = `${svgW}px`;
+    svg.style.minWidth = `${svgW}px`;
+    svg.style.height = `${svgH}px`;
     svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', 'Evolução semanal de consumo de ração e ganho de biomassa');
+    svg.setAttribute('aria-label', 'Evolução de consumo de ração e ganho de biomassa');
 
-    this.desenharEixoY(svg, { padLeft, svgW, baseY, plotH, maxVal, unidade: 'kg', passos: 4 });
+    for (let step = 0; step <= 4; step += 1) {
+      const y = baseY - (step / 4) * plotH;
+      const grid = document.createElementNS(ns, 'line');
+      grid.setAttribute('x1', '0');
+      grid.setAttribute('y1', String(y));
+      grid.setAttribute('x2', String(svgW - padRight));
+      grid.setAttribute('y2', String(y));
+      grid.setAttribute('stroke', 'var(--outline-variant)');
+      grid.setAttribute('stroke-width', step === 0 ? '1' : '0.8');
+      if (step > 0) {
+        grid.setAttribute('stroke-dasharray', '3 3');
+        grid.setAttribute('stroke-opacity', '0.55');
+      }
+      svg.appendChild(grid);
+    }
 
-    serieSemanal.forEach((s, i) => {
-      const x = padLeft + i * barGroupW;
+    seriePlot.forEach((s, i) => {
+      const x = 8 + i * barGroupW;
       const hConsumo = Math.max(2, (s.consumoKg / maxVal) * plotH);
       const hBiomassa = Math.max(2, (s.biomassaKg / maxVal) * plotH);
 
@@ -286,7 +761,7 @@ export class RelatorioRenderer {
       rectC.setAttribute('rx', '3');
       rectC.setAttribute('fill', 'var(--chart-c1)');
       const titleC = document.createElementNS(ns, 'title');
-      titleC.textContent = `Semana ${s.semana} — Consumo: ${Formatador.numero(s.consumoKg, 1)} kg`;
+      titleC.textContent = `${s.label} — Consumo: ${Formatador.numero(s.consumoKg, 1)} kg`;
       rectC.appendChild(titleC);
 
       const rectB = document.createElementNS(ns, 'rect');
@@ -297,7 +772,7 @@ export class RelatorioRenderer {
       rectB.setAttribute('rx', '3');
       rectB.setAttribute('fill', 'var(--chart-c2)');
       const titleB = document.createElementNS(ns, 'title');
-      titleB.textContent = `Semana ${s.semana} — Biomassa: ${Formatador.numero(s.biomassaKg, 1)} kg`;
+      titleB.textContent = `${s.label} — Biomassa: ${Formatador.numero(s.biomassaKg, 1)} kg`;
       rectB.appendChild(titleB);
 
       const label = document.createElementNS(ns, 'text');
@@ -306,7 +781,7 @@ export class RelatorioRenderer {
       label.setAttribute('text-anchor', 'middle');
       label.setAttribute('font-size', '11');
       label.setAttribute('fill', 'var(--on-surface-variant)');
-      label.textContent = `S${s.semana}`;
+      label.textContent = s.label;
 
       svg.append(rectC, rectB, label);
     });
@@ -315,9 +790,16 @@ export class RelatorioRenderer {
       { cor: 'var(--chart-c1)', texto: 'Consumo (kg)' },
       { cor: 'var(--chart-c2)', texto: 'Biomassa (kg)' },
     ]);
+    const layout = Dom.criar('div', '', 'chart-scroll-layout');
+    layout.style.display = 'grid';
+    layout.style.gridTemplateColumns = `${padLeft}px minmax(0, 1fr)`;
+    layout.style.alignItems = 'start';
     const scrollWrap = Dom.criar('div', '', 'week-chart-scroll');
+    scrollWrap.style.minWidth = '0';
+    scrollWrap.style.overflowX = 'auto';
     scrollWrap.appendChild(svg);
-    this.weeklyChartContainer.append(leg, scrollWrap);
+    layout.append(ySvg, scrollWrap);
+    this.weeklyChartContainer.append(leg, layout);
   }
 
   renderizarTabelas(periodosCompletos) {
@@ -433,22 +915,46 @@ export class RelatorioRenderer {
     const groupW = 72;
     const padLeft = 58;
     const padRight = 14;
-    const svgW = Math.max(280, padLeft + padRight + fases.length * groupW);
+    const svgW = Math.max(240, 12 + padRight + fases.length * groupW);
     const svgH = 188;
     const plotH = 126;
     const baseY = 152;
     const ns = 'http://www.w3.org/2000/svg';
 
+    const ySvg = document.createElementNS(ns, 'svg');
+    ySvg.setAttribute('viewBox', `0 0 ${padLeft} ${svgH}`);
+    ySvg.setAttribute('class', 'chart-y-axis-svg');
+    ySvg.style.width = `${padLeft}px`;
+    ySvg.style.height = `${svgH}px`;
+    this.desenharEixoY(ySvg, { padLeft, svgW: padLeft, baseY, plotH, maxVal, unidade: 'kg', passos: 4 });
+
     const svg = document.createElementNS(ns, 'svg');
     svg.setAttribute('viewBox', `0 0 ${svgW} ${svgH}`);
     svg.setAttribute('class', 'phase-chart-svg');
+    svg.style.width = `${svgW}px`;
+    svg.style.minWidth = `${svgW}px`;
+    svg.style.height = `${svgH}px`;
     svg.setAttribute('role', 'img');
     svg.setAttribute('aria-label', `Consumo e biomassa por semana em ${periodo.nomePeríodo}`);
 
-    this.desenharEixoY(svg, { padLeft, svgW, baseY, plotH, maxVal, unidade: 'kg', passos: 4 });
+    for (let step = 0; step <= 4; step += 1) {
+      const y = baseY - (step / 4) * plotH;
+      const grid = document.createElementNS(ns, 'line');
+      grid.setAttribute('x1', '0');
+      grid.setAttribute('y1', String(y));
+      grid.setAttribute('x2', String(svgW - padRight));
+      grid.setAttribute('y2', String(y));
+      grid.setAttribute('stroke', 'var(--outline-variant)');
+      grid.setAttribute('stroke-width', step === 0 ? '1' : '0.8');
+      if (step > 0) {
+        grid.setAttribute('stroke-dasharray', '3 3');
+        grid.setAttribute('stroke-opacity', '0.55');
+      }
+      svg.appendChild(grid);
+    }
 
     fases.forEach((f, i) => {
-      const x = padLeft + i * groupW;
+      const x = 8 + i * groupW;
       const cKg = f.consumoDeRação.semanalProjetado || 0;
       const bKg = f.ganhoBiomassa.projetadaSemanaKg || 0;
       const hC = Math.max(2, (cKg / maxVal) * plotH);
@@ -487,9 +993,16 @@ export class RelatorioRenderer {
       svg.append(rectC, rectB, lbl);
     });
 
+    const layout = Dom.criar('div', '', 'chart-scroll-layout');
+    layout.style.display = 'grid';
+    layout.style.gridTemplateColumns = `${padLeft}px minmax(0, 1fr)`;
+    layout.style.alignItems = 'start';
     const wrap = Dom.criar('div', '', 'week-chart-scroll');
+    wrap.style.minWidth = '0';
+    wrap.style.overflowX = 'auto';
     wrap.appendChild(svg);
-    box.appendChild(wrap);
+    layout.append(ySvg, wrap);
+    box.appendChild(layout);
     return box;
   }
 
@@ -509,24 +1022,48 @@ export class RelatorioRenderer {
     const groupW = 72;
     const padLeft = 58;
     const padRight = 14;
-    const svgW = Math.max(280, padLeft + padRight + fases.length * groupW);
+    const svgW = Math.max(240, 12 + padRight + fases.length * groupW);
     const svgH = 194;
     const plotH = 122;
     const baseY = 148;
     const ns = 'http://www.w3.org/2000/svg';
 
+    const ySvg = document.createElementNS(ns, 'svg');
+    ySvg.setAttribute('viewBox', `0 0 ${padLeft} ${svgH}`);
+    ySvg.setAttribute('class', 'chart-y-axis-svg');
+    ySvg.style.width = `${padLeft}px`;
+    ySvg.style.height = `${svgH}px`;
+    this.desenharEixoY(ySvg, { padLeft, svgW: padLeft, baseY, plotH, maxVal: maxPeso, unidade: 'g', passos: 4 });
+
     const svg = document.createElementNS(ns, 'svg');
     svg.setAttribute('viewBox', `0 0 ${svgW} ${svgH}`);
     svg.setAttribute('class', 'phase-chart-svg');
+    svg.style.width = `${svgW}px`;
+    svg.style.minWidth = `${svgW}px`;
+    svg.style.height = `${svgH}px`;
     svg.setAttribute('role', 'img');
     svg.setAttribute('aria-label', `Evolução de peso final por semana em ${periodo.nomePeríodo}`);
 
-    this.desenharEixoY(svg, { padLeft, svgW, baseY, plotH, maxVal: maxPeso, unidade: 'g', passos: 4 });
+    for (let step = 0; step <= 4; step += 1) {
+      const y = baseY - (step / 4) * plotH;
+      const grid = document.createElementNS(ns, 'line');
+      grid.setAttribute('x1', '0');
+      grid.setAttribute('y1', String(y));
+      grid.setAttribute('x2', String(svgW - padRight));
+      grid.setAttribute('y2', String(y));
+      grid.setAttribute('stroke', 'var(--outline-variant)');
+      grid.setAttribute('stroke-width', step === 0 ? '1' : '0.8');
+      if (step > 0) {
+        grid.setAttribute('stroke-dasharray', '3 3');
+        grid.setAttribute('stroke-opacity', '0.55');
+      }
+      svg.appendChild(grid);
+    }
 
     const pontosPeso = [];
 
     fases.forEach((f, i) => {
-      const cx = padLeft + i * groupW + groupW / 2;
+      const cx = 8 + i * groupW + groupW / 2;
       const custo = f.custo.custoProjetadoDaRação || 0;
       const peso = f.peso.ate || 0;
       const hPeso = Math.max(2, (peso / maxPeso) * plotH);
@@ -602,9 +1139,16 @@ export class RelatorioRenderer {
       svg.append(dot, valLbl);
     });
 
+    const layoutPeso = Dom.criar('div', '', 'chart-scroll-layout');
+    layoutPeso.style.display = 'grid';
+    layoutPeso.style.gridTemplateColumns = `${padLeft}px minmax(0, 1fr)`;
+    layoutPeso.style.alignItems = 'start';
     const wrap = Dom.criar('div', '', 'week-chart-scroll');
+    wrap.style.minWidth = '0';
+    wrap.style.overflowX = 'auto';
     wrap.appendChild(svg);
-    box.appendChild(wrap);
+    layoutPeso.append(ySvg, wrap);
+    box.appendChild(layoutPeso);
     return box;
   }
 

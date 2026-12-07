@@ -1,4 +1,4 @@
-const NOME_CACHE = 'piscicultura-cache-v11';
+const NOME_CACHE = 'piscicultura-cache-v23';
 
 const ARQUIVOS_PARA_CACHE = [
   './',
@@ -13,12 +13,24 @@ const ARQUIVOS_PARA_CACHE = [
   './src/domain/formulas.js',
   './src/domain/calculator.js',
   './src/domain/presets.js',
+  './src/domain/fieldTracking.js',
+  './src/domain/batchFinance.js',
+  './src/domain/cashFlow.js',
+  './src/domain/sales.js',
+  './src/domain/waterQuality.js',
   './src/storage/programStorage.js',
+  './src/storage/batchRepository.js',
   './src/pwa/serviceWorker.js',
   './src/ui/dom.js',
+  './src/ui/charts.js',
   './src/ui/exportUtils.js',
   './src/ui/theme.js',
   './src/ui/formView.js',
+  './src/ui/helpPopover.js',
+  './src/ui/fieldView.js',
+  './src/ui/financeView.js',
+  './src/ui/salesView.js',
+  './src/ui/waterQualityView.js',
   './src/ui/reportView.js',
   './src/ui/pdfExporter.js',
   './icons/icon-192.png',

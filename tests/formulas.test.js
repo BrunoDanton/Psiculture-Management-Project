@@ -30,4 +30,23 @@ describe('FormulasAlimentares', () => {
     expect(FormulasAlimentares.racaoDiariaPorTrato(7500)(5)).toBe(1500);
     expect(FormulasAlimentares.racaoDiariaPorTrato(7500)(0)).toBe(0);
   });
+
+  test('calcula conversão alimentar acumulada e povoamento recomendado', () => {
+    expect(FormulasAlimentares.conversaoAlimentarAcumulada(13518.787)(9932.75)).toBeCloseTo(1.36103, 4);
+    expect(FormulasAlimentares.conversaoAlimentarAcumulada(100)(0)).toBe(0);
+    expect(
+      FormulasAlimentares.calcularPovoamentoRecomendado({
+        biomassaPorTanqueKg: 2000,
+        pesoMedioFinalKg: 0.85,
+        qtdTanques: 4,
+      })
+    ).toBeCloseTo(9411.7647, 3);
+    expect(
+      FormulasAlimentares.calcularPovoamentoRecomendado({
+        biomassaPorTanqueKg: 2000,
+        pesoMedioFinalKg: 0,
+        qtdTanques: 4,
+      })
+    ).toBe(0);
+  });
 });

@@ -157,4 +157,52 @@ describe('Mortalidade, ROI, Sacos, Presets e Exportações', () => {
     expect(csv.startsWith('\uFEFF')).toBe(true);
     expect(csv).toContain('Fase;Semana;Peixes Vivos');
   });
+
+  test('preset Projeto 10.000 Tilápias reproduz planilha de referência (31 semanas / 217 dias)', () => {
+    const calc = new ProgramaAlimentarCalculator();
+    const plano = criarPlanoExemplo('projeto10000');
+    const periodos = calc.calcular(plano.periodos, plano.qtdPeixes, {
+      mortalidadePct: plano.mortalidadePct,
+    });
+    const resumo = calc.resumir(periodos, plano);
+
+    expect(resumo.totalSemanas).toBe(31);
+    expect(resumo.totalDias).toBe(217);
+    expect(resumo.consumoTotalKg).toBeCloseTo(13518.787, 1);
+    expect(resumo.custoTotalReais).toBeCloseTo(73471.49, 1);
+    expect(resumo.conversaoGlobal).toBeCloseTo(1.361, 2);
+
+    // Semana 1: 490g / 5 tratos = 98g por trato (ADR-03)
+    const semana1 = periodos[0].fases[0];
+    expect(semana1.raçãoDiariaQtdPeixes).toBeCloseTo(490, 2);
+    expect(semana1.raçãoDiariaPorTrato).toBeCloseTo(98, 2);
+  });
+
+  test('preset Camarão da Malásia reproduz planilha de referência (16 semanas / 112 dias)', () => {
+    const calc = new ProgramaAlimentarCalculator();
+    const plano = criarPlanoExemplo('camaraoMalasia');
+    const periodos = calc.calcular(plano.periodos, plano.qtdPeixes, {
+      mortalidadePct: plano.mortalidadePct,
+    });
+    const resumo = calc.resumir(periodos, plano);
+
+    expect(plano.qtdPeixes).toBe(1500);
+    expect(periodos).toHaveLength(5);
+    expect(resumo.totalSemanas).toBe(16);
+    expect(resumo.totalDias).toBe(112);
+    expect(resumo.consumoTotalKg).toBeCloseTo(94.54, 1);
+    expect(resumo.custoTotalReais).toBeCloseTo(850.85, 1);
+  });
+
+  test('três planos iniciais de exemplo vêm preenchidos com dados de campo, financeiro, vendas e água', () => {
+    for (const id of ['tilapia', 'tambaqui', 'pintado']) {
+      const plano = criarPlanoExemplo(id);
+      expect(plano.campo?.tratosDiarios?.length).toBeGreaterThan(0);
+      expect(plano.campo?.biometrias?.length).toBeGreaterThan(0);
+      expect(plano.custos?.length).toBeGreaterThan(0);
+      expect(plano.desembolso).toBeDefined();
+      expect(plano.vendas?.length).toBeGreaterThan(0);
+      expect(plano.qualidadeAgua?.length).toBeGreaterThan(0);
+    }
+  });
 });

@@ -193,22 +193,22 @@ export class ProgramaAlimentarCalculator {
       ganhoPeso
     );
 
-    const conversaoAcumulada = this.formulas.conversaoAlimentarAcumulada(
-      acumuladorFase.ultimaConversaoAcumulada
-    )(conversaoProjetada);
-
     const biomassaAcumulada = this.formulas.ganhoDeBiomassaAcumulado(
       acumuladorFase.ultimaBiomassaAcumulada,
       biomassaProjetada
+    );
+
+    const conversaoAcumulada = this.formulas.conversaoAlimentarAcumulada(consumoAcumulado)(
+      biomassaAcumulada
     );
 
     return {
       ...faseAtual,
       peixesVivosSemana: qtdPeixes,
       raçãoDiariaQtdPeixes: racaoQtd,
-      // Regra preservada do fluxo original (divide por tratoDiário; ver docs/architecture.md).
+      // Regra calibrada pela planilha operacional: divide pelo nº de tratos por dia (ADR-03).
       raçãoDiariaPorTrato: this.formulas.racaoDiariaPorTrato(racaoQtd)(
-        faseAtual.tratos.tratoDiário
+        faseAtual.tratos.QtdTratosPorDia
       ),
       consumoDeRação: {
         semanalProjetado: consumoSemanal,
