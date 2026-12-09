@@ -28,17 +28,18 @@ export class CollapsibleCardManager {
 
     card.dataset.collapsibleReady = 'true';
     if (!card.hasAttribute('data-card-collapsed')) {
-      card.setAttribute('data-card-collapsed', 'false');
+      card.setAttribute('data-card-collapsed', 'true');
     }
+    const colapsado = card.getAttribute('data-card-collapsed') === 'true';
 
     const titleGroup = header.querySelector('.card-title-group') || header;
 
     const toggleBtn = document.createElement('button');
     toggleBtn.type = 'button';
     toggleBtn.className = 'canvas-toggle-btn no-print';
-    toggleBtn.setAttribute('aria-expanded', card.getAttribute('data-card-collapsed') !== 'true' ? 'true' : 'false');
+    toggleBtn.setAttribute('aria-expanded', colapsado ? 'false' : 'true');
     toggleBtn.setAttribute('aria-label', 'Expandir ou recolher seção');
-    toggleBtn.title = 'Recolher seção';
+    toggleBtn.title = colapsado ? 'Expandir seção' : 'Recolher seção';
     toggleBtn.innerHTML =
       '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>';
 
@@ -48,7 +49,7 @@ export class CollapsibleCardManager {
     statusPill.type = 'button';
     statusPill.className = 'canvas-state-pill no-print';
     statusPill.setAttribute('data-card-toggle-pill', 'true');
-    statusPill.textContent = 'Recolher';
+    statusPill.textContent = colapsado ? 'Expandir' : 'Recolher';
     header.appendChild(statusPill);
   }
 
@@ -65,8 +66,9 @@ export class CollapsibleCardManager {
     btn.type = 'button';
     btn.className = 'btn btn-ghost btn-sm canvas-bulk-btn no-print';
     btn.setAttribute('data-action', 'toggle-all-cards');
-    btn.textContent = 'Recolher seções';
+    btn.textContent = 'Expandir seções';
     actions.prepend(btn);
+    this._atualizarRotuloBotaoGlobal(tab);
   }
 
   alternarCard(card, forcarColapsado = null) {
