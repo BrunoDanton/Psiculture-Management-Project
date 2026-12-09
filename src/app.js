@@ -11,6 +11,7 @@ import { BatchRepository } from './storage/batchRepository.js';
 import { showToast } from './ui/dom.js';
 import { gerarCsvRelatorio, gerarResumoWhatsApp } from './ui/exportUtils.js';
 import { CampoView } from './ui/fieldView.js';
+import { CollapsibleCardManager } from './ui/collapsibleCards.js';
 import { FinanceiroView } from './ui/financeView.js';
 import { FormularioPlanoAlimentarView } from './ui/formView.js';
 import { HelpPopoverManager } from './ui/helpPopover.js';
@@ -64,6 +65,7 @@ class PlanoAlimentarApp {
     this.reportView = new RelatorioRenderer();
     this.themeManager = new ThemeManager();
     this.helpPopover = new HelpPopoverManager();
+    this.collapsibleCards = new CollapsibleCardManager();
     this.swManager = new ServiceWorkerManager();
     this.pdfExporter = new PdfExporter(() => {
       this.atualizarRelatorio();
@@ -95,6 +97,7 @@ class PlanoAlimentarApp {
   inicializar() {
     this.themeManager.inicializar();
     this.helpPopover.inicializar();
+    this.collapsibleCards.inicializar();
     this.vincularNavegacao();
     this.vincularAcoesDados();
 

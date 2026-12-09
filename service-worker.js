@@ -1,4 +1,4 @@
-const NOME_CACHE = 'piscicultura-cache-v23';
+const NOME_CACHE = 'piscicultura-cache-v26';
 
 const ARQUIVOS_PARA_CACHE = [
   './',
@@ -27,6 +27,7 @@ const ARQUIVOS_PARA_CACHE = [
   './src/ui/theme.js',
   './src/ui/formView.js',
   './src/ui/helpPopover.js',
+  './src/ui/collapsibleCards.js',
   './src/ui/fieldView.js',
   './src/ui/financeView.js',
   './src/ui/salesView.js',

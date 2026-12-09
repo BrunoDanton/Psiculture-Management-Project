@@ -345,14 +345,19 @@ export class RelatorioRenderer {
     const showFin = visao === 'tudo' || visao === 'financeiro';
     const showAgua = visao === 'tudo' || visao === 'agua';
 
+    document.getElementById('report-section-zootec-global')?.classList.toggle('is-hidden', !showZoo);
+    document.getElementById('report-section-fases')?.classList.toggle('is-hidden', !showZoo);
     document
       .querySelectorAll('[data-pdf-group="roi-bags"], [data-pdf-section="global-charts"], #report-tables-container')
       .forEach((el) => el.classList.toggle('is-hidden', !showZoo));
 
+    document.getElementById('report-section-campo-vendas')?.classList.toggle('is-hidden', !showCampo && !showFin);
     document.getElementById('report-extra-charts-campo-vendas')?.classList.toggle('is-hidden', !showCampo && !showFin);
     document.getElementById('report-card-campo-chart')?.classList.toggle('is-hidden', !showCampo);
     document.getElementById('report-card-vendas-chart')?.classList.toggle('is-hidden', !showFin);
+    document.getElementById('report-section-fin')?.classList.toggle('is-hidden', !showFin);
     document.getElementById('report-extra-charts-fin')?.classList.toggle('is-hidden', !showFin);
+    document.getElementById('report-section-agua')?.classList.toggle('is-hidden', !showAgua);
     document.getElementById('report-extra-charts-agua')?.classList.toggle('is-hidden', !showAgua);
 
     if (this.fieldCompCard && this._estadoBruto?.campoResultado?.resumoCampo?.semanasComApontamento > 0) {

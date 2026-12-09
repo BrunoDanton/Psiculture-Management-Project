@@ -25,19 +25,12 @@
     <!-- Mobile Sticky Top Bar (<= 900px) -->
     <header class="mobile-topbar no-print" aria-label="Barra superior móvel">
       <div class="mobile-brand">
-        <div class="brand-mark brand-mark--sm" aria-hidden="true">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M6.5 12c.94-3.46 4.94-6 8.5-6 3.56 0 6.06 2.54 7 6-.94 3.47-3.44 6-7 6s-7.56-2.53-8.5-6Z" />
-            <path d="M18 12v.5" />
-            <path d="M7 10.67C5.4 9.5 3.6 9 2 9c.5 1.7.5 4.3 0 6 1.6 0 3.4-.5 5-1.67" />
-          </svg>
-        </div>
         <div>
           <p class="brand-title">Piscicultura</p>
           <p class="brand-subtitle" id="mobile-autosave-text">Salvo localmente</p>
         </div>
       </div>
-      <button type="button" class="btn btn-tonal btn-sm" data-action="toggle-theme" aria-label="Alternar modo claro ou escuro">
+      <button type="button" class="btn btn-outline btn-sm" data-action="toggle-theme" aria-label="Alternar modo claro ou escuro">
         <span data-theme-label>Modo Escuro</span>
       </button>
     </header>
@@ -45,21 +38,17 @@
     <!-- Left Navigation Rail -->
     <aside class="nav-rail" aria-label="Navegação principal">
       <div class="brand-header">
-        <div class="brand-mark" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M6.5 12c.94-3.46 4.94-6 8.5-6 3.56 0 6.06 2.54 7 6-.94 3.47-3.44 6-7 6s-7.56-2.53-8.5-6Z" />
-            <path d="M18 12v.5" />
-            <path d="M16 17.93a9.77 9.77 0 0 1 0-11.86" />
-            <path d="M7 10.67C5.4 9.5 3.6 9 2 9c.5 1.7.5 4.3 0 6 1.6 0 3.4-.5 5-1.67" />
+        <button type="button" class="btn btn-outline btn-icon sidebar-toggle-btn" id="btn-toggle-sidebar" title="Recolher menu lateral" aria-label="Recolher menu lateral" aria-expanded="true">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <line x1="3" y1="12" x2="21" y2="12" />
+            <line x1="3" y1="18" x2="21" y2="18" />
           </svg>
-        </div>
+        </button>
         <div class="brand-text">
           <p class="brand-title">Piscicultura</p>
           <p class="brand-subtitle">Plano Alimentar PWA</p>
         </div>
-        <button type="button" class="btn btn-outline btn-icon sidebar-toggle-btn" id="btn-toggle-sidebar" title="Recolher menu lateral" aria-label="Recolher menu lateral" aria-expanded="true">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6" /></svg>
-        </button>
       </div>
 
       <nav class="nav-list">
@@ -308,166 +297,234 @@
           </div>
         </div>
 
-        <div id="report-kpi-grid" class="kpi-grid" data-pdf-section="kpis"></div>
-
-        <section class="md-card is-hidden" id="report-field-comparison-card" data-pdf-section="field-comparison">
+        <!-- Seção 1: Indicadores & Resumo Executivo -->
+        <section class="md-card" id="report-section-executivo">
           <div class="card-header">
             <div class="card-title-group">
               <div>
-                <h2 class="card-title">Confronto Projetado vs. Realizado (Campo)</h2>
-                <p class="card-subtitle">Estoque vivo real, consumo acumulado, biomassa real e FCA Real vs. Projetada</p>
+                <h2 class="card-title">Indicadores &amp; Resumo Executivo</h2>
+                <p class="card-subtitle">KPIs principais, confronto de campo e consolidado financeiro e hídrico</p>
               </div>
             </div>
           </div>
-          <div id="report-field-comparison"></div>
+          <div class="report-section-content">
+            <div id="report-kpi-grid" class="kpi-grid" data-pdf-section="kpis"></div>
+
+            <section class="md-card is-hidden" id="report-field-comparison-card" data-no-collapse="true" data-pdf-section="field-comparison">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <div>
+                    <h3 class="card-title">Confronto Projetado vs. Realizado (Campo)</h3>
+                    <p class="card-subtitle">Estoque vivo real, consumo acumulado, biomassa real e FCA Real vs. Projetada</p>
+                  </div>
+                </div>
+              </div>
+              <div id="report-field-comparison"></div>
+            </section>
+
+            <section class="md-card is-hidden" id="report-consolidated-card" data-no-collapse="true" data-pdf-section="consolidated">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <div>
+                    <h3 class="card-title">Resumo Executivo Consolidado (DRE, Desembolso, Vendas &amp; Água)</h3>
+                    <p class="card-subtitle">Visão integrada do ciclo para prestação de contas e impressão PDF offline</p>
+                  </div>
+                </div>
+              </div>
+              <div id="report-consolidated"></div>
+            </section>
+          </div>
         </section>
 
-        <section class="md-card is-hidden" id="report-consolidated-card" data-pdf-section="consolidated">
+        <!-- Seção 2: Gráficos de Manejo de Campo & Vendas -->
+        <section class="md-card" id="report-section-campo-vendas">
           <div class="card-header">
             <div class="card-title-group">
               <div>
-                <h2 class="card-title">Resumo Executivo Consolidado (DRE, Desembolso, Vendas &amp; Água)</h2>
-                <p class="card-subtitle">Visão integrada do ciclo para prestação de contas e impressão PDF offline</p>
+                <h2 class="card-title">Gráficos de Manejo de Campo &amp; Vendas</h2>
+                <p class="card-subtitle">Consumo semanal/mensal de ração e faturamento por comprador</p>
               </div>
             </div>
           </div>
-          <div id="report-consolidated"></div>
+          <div class="charts-grid" id="report-extra-charts-campo-vendas" data-pdf-section="extra-charts-1">
+            <section class="md-card" id="report-card-campo-chart" data-no-collapse="true">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <div>
+                    <h3 class="card-title">Campo: Consumo Projetado vs. Realizado (kg)</h3>
+                    <p class="card-subtitle">Comparativo semanal filtrado por semana e viveiro</p>
+                  </div>
+                </div>
+              </div>
+              <div id="report-campo-chart"></div>
+            </section>
+
+            <section class="md-card" id="report-card-vendas-chart" data-no-collapse="true">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <div>
+                    <h3 class="card-title">Vendas &amp; Despescas por Comprador</h3>
+                    <p class="card-subtitle">Faturamento realizado por entrega (R$)</p>
+                  </div>
+                </div>
+              </div>
+              <div id="report-vendas-chart"></div>
+            </section>
+          </div>
         </section>
 
-        <!-- Novos Gráficos por Módulo na Seção de Relatórios & Gráficos -->
-        <div class="charts-grid" id="report-extra-charts-campo-vendas" data-pdf-section="extra-charts-1">
-          <section class="md-card" id="report-card-campo-chart">
-            <div class="card-header">
-              <div class="card-title-group">
-                <div>
-                  <h2 class="card-title">Campo: Consumo Projetado vs. Realizado (kg)</h2>
-                  <p class="card-subtitle">Comparativo semanal filtrado por semana e viveiro</p>
-                </div>
+        <!-- Seção 3: Gráficos Financeiros (DRE & Fluxo de Caixa) -->
+        <section class="md-card" id="report-section-fin">
+          <div class="card-header">
+            <div class="card-title-group">
+              <div>
+                <h2 class="card-title">Gráficos Financeiros (DRE &amp; Fluxo de Caixa)</h2>
+                <p class="card-subtitle">Distribuição dos 9 centros de custo e evolução mensal do desembolso</p>
               </div>
             </div>
-            <div id="report-campo-chart"></div>
-          </section>
-
-          <section class="md-card" id="report-card-vendas-chart">
-            <div class="card-header">
-              <div class="card-title-group">
-                <div>
-                  <h2 class="card-title">Vendas &amp; Despescas por Comprador</h2>
-                  <p class="card-subtitle">Faturamento realizado por entrega (R$)</p>
+          </div>
+          <div class="charts-grid" id="report-extra-charts-fin" data-pdf-section="extra-charts-2">
+            <section class="md-card" id="report-card-dre-chart" data-no-collapse="true">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <div>
+                    <h3 class="card-title">DRE: Distribuição dos 9 Centros de Custo</h3>
+                    <p class="card-subtitle">Participação percentual de cada centro no custo projetado</p>
+                  </div>
                 </div>
               </div>
-            </div>
-            <div id="report-vendas-chart"></div>
-          </section>
-        </div>
+              <div id="report-dre-chart"></div>
+            </section>
 
-        <div class="charts-grid" id="report-extra-charts-fin" data-pdf-section="extra-charts-2">
-          <section class="md-card" id="report-card-dre-chart">
-            <div class="card-header">
-              <div class="card-title-group">
-                <div>
-                  <h2 class="card-title">DRE: Distribuição dos 9 Centros de Custo</h2>
-                  <p class="card-subtitle">Participação percentual de cada centro no custo projetado</p>
+            <section class="md-card" id="report-card-cashflow-chart" data-no-collapse="true">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <div>
+                    <h3 class="card-title">Desembolso Mensal: Projetado vs. Real</h3>
+                    <p class="card-subtitle">Evolução mês a mês do fluxo de caixa (R$)</p>
+                  </div>
                 </div>
               </div>
-            </div>
-            <div id="report-dre-chart"></div>
-          </section>
+              <div id="report-cashflow-chart"></div>
+            </section>
+          </div>
+        </section>
 
-          <section class="md-card" id="report-card-cashflow-chart">
-            <div class="card-header">
-              <div class="card-title-group">
-                <div>
-                  <h2 class="card-title">Desembolso Mensal: Projetado vs. Real</h2>
-                  <p class="card-subtitle">Evolução mês a mês do fluxo de caixa (R$)</p>
-                </div>
+        <!-- Seção 4: Gráficos de Qualidade da Água -->
+        <section class="md-card" id="report-section-agua">
+          <div class="card-header">
+            <div class="card-title-group">
+              <div>
+                <h2 class="card-title">Gráficos de Qualidade da Água</h2>
+                <p class="card-subtitle">Distribuição de status hídrico e tendência dos parâmetros físico-químicos</p>
               </div>
             </div>
-            <div id="report-cashflow-chart"></div>
-          </section>
-        </div>
-
-        <div class="charts-grid" id="report-extra-charts-agua" data-pdf-section="extra-charts-3">
-          <section class="md-card" id="report-card-water-status-chart">
-            <div class="card-header">
-              <div class="card-title-group">
-                <div>
-                  <h2 class="card-title">Qualidade da Água: Distribuição de Status</h2>
-                  <p class="card-subtitle">Leituras Ideal, Atenção e Crítico (filtrável por viveiro)</p>
+          </div>
+          <div class="charts-grid" id="report-extra-charts-agua" data-pdf-section="extra-charts-3">
+            <section class="md-card" id="report-card-water-status-chart" data-no-collapse="true">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <div>
+                    <h3 class="card-title">Qualidade da Água: Distribuição de Status</h3>
+                    <p class="card-subtitle">Leituras Ideal, Atenção e Crítico (filtrável por viveiro)</p>
+                  </div>
                 </div>
               </div>
-            </div>
-            <div id="report-water-status-chart"></div>
-          </section>
+              <div id="report-water-status-chart"></div>
+            </section>
 
-          <section class="md-card" id="report-card-water-trend-chart">
-            <div class="card-header">
-              <div class="card-title-group">
-                <div>
-                  <h2 class="card-title">Qualidade da Água: Tendência (pH / O₂D / Temp.)</h2>
-                  <p class="card-subtitle">Últimas medições registradas nos tanques</p>
+            <section class="md-card" id="report-card-water-trend-chart" data-no-collapse="true">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <div>
+                    <h3 class="card-title">Qualidade da Água: Tendência (pH / O₂D / Temp.)</h3>
+                    <p class="card-subtitle">Últimas medições registradas nos tanques</p>
+                  </div>
                 </div>
+                <select id="report-water-param-select" aria-label="Parâmetro de tendência da água"></select>
               </div>
-              <select id="report-water-param-select" aria-label="Parâmetro de tendência da água"></select>
-            </div>
-            <div id="report-water-trend-chart"></div>
-          </section>
-        </div>
+              <div id="report-water-trend-chart"></div>
+            </section>
+          </div>
+        </section>
 
-        <!-- Viabilidade Financeira (ROI) + Previsão em Sacos -->
-        <div class="charts-grid" data-pdf-group="roi-bags" data-pdf-break="section">
-          <section class="md-card" data-pdf-section="roi">
-            <div class="card-header">
-              <div class="card-title-group">
-                <div>
-                  <h2 class="card-title">Viabilidade Econômica (ROI)</h2>
-                  <p class="card-subtitle">Receita estimada na despesca, custos totais, lucro e ponto de equilíbrio</p>
-                </div>
+        <!-- Seção 5: Viabilidade Econômica (ROI), Sacos & Gráficos Globais -->
+        <section class="md-card" id="report-section-zootec-global">
+          <div class="card-header">
+            <div class="card-title-group">
+              <div>
+                <h2 class="card-title">Viabilidade (ROI), Sacos &amp; Gráficos Globais do Ciclo</h2>
+                <p class="card-subtitle">Retorno financeiro, previsão de compra em sacos e comparativo geral de consumo e biomassa</p>
               </div>
             </div>
-            <div id="report-roi-container"></div>
-          </section>
-
-          <section class="md-card" data-pdf-section="bags">
-            <div class="card-header">
-              <div class="card-title-group">
-                <div>
-                  <h2 class="card-title">Previsão de Compra de Ração (Sacos)</h2>
-                  <p class="card-subtitle">Total de sacos e orçamento agrupados por tipo e granulometria</p>
+          </div>
+          <div class="report-section-content">
+            <div class="charts-grid" data-pdf-group="roi-bags" data-pdf-break="section">
+              <section class="md-card" data-no-collapse="true" data-pdf-section="roi">
+                <div class="card-header">
+                  <div class="card-title-group">
+                    <div>
+                      <h3 class="card-title">Viabilidade Econômica (ROI)</h3>
+                      <p class="card-subtitle">Receita estimada na despesca, custos totais, lucro e ponto de equilíbrio</p>
+                    </div>
+                  </div>
                 </div>
+                <div id="report-roi-container"></div>
+              </section>
+
+              <section class="md-card" data-no-collapse="true" data-pdf-section="bags">
+                <div class="card-header">
+                  <div class="card-title-group">
+                    <div>
+                      <h3 class="card-title">Previsão de Compra de Ração (Sacos)</h3>
+                      <p class="card-subtitle">Total de sacos e orçamento agrupados por tipo e granulometria</p>
+                    </div>
+                  </div>
+                </div>
+                <div id="report-bags-container"></div>
+              </section>
+            </div>
+
+            <div class="charts-grid" data-pdf-section="global-charts" data-pdf-break="section">
+              <section class="md-card" data-no-collapse="true">
+                <div class="card-header">
+                  <div class="card-title-group">
+                    <div>
+                      <h3 class="card-title">Distribuição de Custo por Fase</h3>
+                      <p class="card-subtitle">Participação percentual de cada etapa no orçamento total de ração</p>
+                    </div>
+                  </div>
+                </div>
+                <div id="report-cost-chart"></div>
+              </section>
+
+              <section class="md-card" data-no-collapse="true">
+                <div class="card-header">
+                  <div class="card-title-group">
+                    <div>
+                      <h3 class="card-title">Consumo vs. Ganho de Biomassa (kg/semana)</h3>
+                      <p class="card-subtitle">Barra esquerda: ração consumida · Barra direita: ganho de biomassa</p>
+                    </div>
+                  </div>
+                </div>
+                <div id="report-weekly-chart"></div>
+              </section>
+            </div>
+          </div>
+        </section>
+
+        <!-- Seção 6: Detalhamento & Gráficos por Fase (cada fase é expandível/comprimível) -->
+        <section class="md-card" id="report-section-fases">
+          <div class="card-header">
+            <div class="card-title-group">
+              <div>
+                <h2 class="card-title">Detalhamento &amp; Gráficos por Fase</h2>
+                <p class="card-subtitle">Expanda ou recolha cada fase individualmente para consultar tabelas e gráficos semanais</p>
               </div>
             </div>
-            <div id="report-bags-container"></div>
-          </section>
-        </div>
-
-        <div class="charts-grid" data-pdf-section="global-charts" data-pdf-break="section">
-          <section class="md-card">
-            <div class="card-header">
-              <div class="card-title-group">
-                <div>
-                  <h2 class="card-title">Distribuição de Custo por Fase</h2>
-                  <p class="card-subtitle">Participação percentual de cada etapa no orçamento total de ração</p>
-                </div>
-              </div>
-            </div>
-            <div id="report-cost-chart"></div>
-          </section>
-
-          <section class="md-card">
-            <div class="card-header">
-              <div class="card-title-group">
-                <div>
-                  <h2 class="card-title">Consumo vs. Ganho de Biomassa (kg/semana)</h2>
-                  <p class="card-subtitle">Barra esquerda: ração consumida · Barra direita: ganho de biomassa</p>
-                </div>
-              </div>
-            </div>
-            <div id="report-weekly-chart"></div>
-          </section>
-        </div>
-
-        <div id="report-tables-container" class="report-section-stack"></div>
+          </div>
+          <div id="report-tables-container" class="report-section-stack"></div>
+        </section>
       </section>
 
       <!-- TAB 2B: MANEJO DE CAMPO (M02) -->
@@ -481,8 +538,6 @@
             <button type="button" class="btn btn-primary" id="btn-salvar-campo">Salvar Semana</button>
           </div>
         </header>
-
-        <div id="field-kpi-grid" class="kpi-grid"></div>
 
         <section class="md-card">
           <div class="card-header">
@@ -535,6 +590,8 @@
           </div>
         </section>
 
+        <div id="field-kpi-grid" class="kpi-grid"></div>
+
         <section class="md-card">
           <div class="card-header">
             <div class="card-title-group">
@@ -557,9 +614,7 @@
           </div>
         </header>
 
-        <div id="finance-kpi-grid" class="kpi-grid"></div>
-
-        <!-- Vendas / Despescas (M05) -->
+        <!-- Vendas / Despescas (M05) — Ação rápida no topo -->
         <section class="md-card">
           <div class="card-header">
             <div class="card-title-group">
@@ -599,20 +654,7 @@
           <div id="vendas-tabela-container"></div>
         </section>
 
-        <!-- Cronograma Mensal de Ração -->
-        <section class="md-card">
-          <div class="card-header">
-            <div class="card-title-group">
-              <div>
-                <h2 class="card-title">Cronograma Mensal de Custo do Arraçoamento</h2>
-                <p class="card-subtitle">Consolidação mês a mês (Projetado vs. Real)</p>
-              </div>
-            </div>
-          </div>
-          <div id="finance-cronograma-racao"></div>
-        </section>
-
-        <!-- DRE 9 Centros de Custo -->
+        <!-- DRE 9 Centros de Custo (Lançar Custo no topo do card) -->
         <section class="md-card">
           <div class="card-header">
             <div class="card-title-group">
@@ -623,9 +665,7 @@
             </div>
           </div>
 
-          <div id="finance-dre-table"></div>
-
-          <div class="lote-subpanel" style="margin-top: 1rem;">
+          <div class="lote-subpanel" style="margin-bottom: 1rem;">
             <div class="lote-subpanel-head">
               <div>
                 <h3 class="lote-subpanel-title">Lançar Custo (Único ou Recorrente)</h3>
@@ -666,6 +706,7 @@
             </div>
           </div>
 
+          <div id="finance-dre-table"></div>
           <div id="finance-lancamentos-list" style="margin-top: 0.9rem;"></div>
         </section>
 
@@ -695,6 +736,21 @@
           <div id="cashflow-roi-grid" class="roi-grid" style="margin-bottom: 0.9rem;"></div>
           <div id="cashflow-matrix-table"></div>
         </section>
+
+        <div id="finance-kpi-grid" class="kpi-grid"></div>
+
+        <!-- Cronograma Mensal de Ração -->
+        <section class="md-card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <div>
+                <h2 class="card-title">Cronograma Mensal de Custo do Arraçoamento</h2>
+                <p class="card-subtitle">Consolidação mês a mês (Projetado vs. Real)</p>
+              </div>
+            </div>
+          </div>
+          <div id="finance-cronograma-racao"></div>
+        </section>
       </section>
 
       <!-- TAB 2D: QUALIDADE DA ÁGUA (M06) -->
@@ -708,20 +764,6 @@
             <button type="button" class="btn btn-outline" id="btn-export-water-csv">CSV Água</button>
           </div>
         </header>
-
-        <div id="water-kpi-grid" class="kpi-grid"></div>
-
-        <section class="md-card">
-          <div class="card-header">
-            <div class="card-title-group">
-              <div>
-                <h2 class="card-title">Saúde Hídrica por Viveiro (TE 01..N)</h2>
-                <p class="card-subtitle">Semáforo consolidado com cor, ícone e rótulo acessível</p>
-              </div>
-            </div>
-          </div>
-          <div id="water-viveiros-health" class="roi-grid"></div>
-        </section>
 
         <section class="md-card">
           <div class="card-header">
@@ -761,6 +803,20 @@
           <div class="stocking-calc-actions" style="margin-top: 0.75rem;">
             <button type="button" class="btn btn-primary btn-sm" id="btn-add-water">+ Registrar Leitura</button>
           </div>
+        </section>
+
+        <div id="water-kpi-grid" class="kpi-grid"></div>
+
+        <section class="md-card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <div>
+                <h2 class="card-title">Saúde Hídrica por Viveiro (TE 01..N)</h2>
+                <p class="card-subtitle">Semáforo consolidado com cor, ícone e rótulo acessível</p>
+              </div>
+            </div>
+          </div>
+          <div id="water-viveiros-health" class="roi-grid"></div>
         </section>
 
         <section class="md-card">
@@ -823,7 +879,7 @@
   <nav class="bottom-nav no-print" aria-label="Navegação móvel">
     <button type="button" class="nav-item active" data-tab="tab-editor">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z" /></svg>
-      <span>Planejamento</span>
+      <span>Plano</span>
     </button>
     <button type="button" class="nav-item" data-tab="tab-field">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" /></svg>
